@@ -1,15 +1,42 @@
-# Ultimate Custom Theme Mod (v2 — Simple Drawer UI/UX)
+# Antigravity Ultimate Custom Theme Mod
 
-Versi v2 menyederhanakan antarmuka menjadi **Slide-Over Mod Drawer** yang ringkas dan tidak membingungkan, sekaligus menyediakan **8 tema bawaan siap coba** (lengkap dengan backdrop ambient & partikel) sebelum user mengunggah foto/video sendiri.
+Mod tema langsung untuk aplikasi desktop **Antigravity** (berbasis Electron/Chromium) dengan **20 Tema Utama**, **20 Tema Bubble Chat + Ornamen 4 Sudut**, **Full Wallpaper Foto/Video (Auto-Palette OKLCH & IndexedDB)**, **Sidebar Kiri Transparan**, **Zen Mode (`Alt+Z`)**, **Hide Sidebar (`Ctrl+B`)**, **Partikel Canvas 2D 60fps**, dan **Ambient Soundscape (Hujan / Angin / Lo-Fi)**.
 
-## Perubahan Utama di v2
-1. **Simple Slide-Over Drawer (`390px`)**: Menggantikan modal 3-kolom besar agar user langsung melihat perubahan tema secara real-time di layar utama.
-2. **Starter Theme Gallery di Paling Atas + Quick Swatch di Topbar**: User bisa langsung menguji 8 tema bawaan (*Starsea Sword*, *Sakura Twilight*, *Cyberpunk Neon*, *OLED Pitch Black*, *Catppuccin Mocha*, *Nordic Aurora*, *Emerald Zen*, *Clean Daylight*) sebelum upload file sendiri.
-3. **Quick Toggle 1-Klik**: Switch cepat untuk *Master Mod*, *Wallpaper*, *Partikel*, *Sound FX*, dan *Intro Animation*.
-4. **Progressive Disclosure (Accordion)**: Kontrol lanjutan (*Chat Bubble*, *Composer*, *Partikel/Font/SFX*, *JSON Export/Import*) disembunyikan rapi dalam accordion agar pemula tidak kewalahan.
+---
 
-## Cara Menjalankan
+## Cara Install Langsung di Antigravity (1 Prompt)
+
+Salin dan kirim prompt berikut di dalam chat **Antigravity**:
+
+> Clone `https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme`, read `README.md` and `SKILL.md`, and run `node install.mjs` to patch and install this custom theme directly into the Antigravity desktop application (do not open a localhost browser preview).
+
+Setelah selesai, **restart aplikasi Antigravity**. Tombol **✦ Theme Mod** akan muncul di pojok kiri bawah (atau tekan **`Alt + T`**) untuk memilih tema & mengunggah wallpaper.
+
+---
+
+## Cara Install Manual (Terminal / CMD)
+
 ```bash
-python -m http.server 8080
-# lalu buka http://localhost:8080
+git clone https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme.git
+cd antigravity-ultimate-theme
+node install.mjs
+```
+
+Jika folder Antigravity kamu berada di lokasi khusus:
+```bash
+node install.mjs --path "C:\Users\NAMAMU\AppData\Local\Programs\Antigravity"
+```
+
+---
+
+## Cara Uninstall Langsung dari Antigravity
+
+Salin dan kirim prompt berikut di dalam chat **Antigravity**:
+
+> Read `SKILL.md` in `antigravity-ultimate-theme`, run `node install.mjs --uninstall` to restore Antigravity's original files from backup, remove the cloned folder, and tell me when to restart Antigravity.
+
+Atau lewat terminal:
+```bash
+cd antigravity-ultimate-theme
+node install.mjs --uninstall
 ```
