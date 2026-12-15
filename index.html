@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id" data-theme-engine="active">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ultimate Custom Theme Mod (Simple UI/UX v2)</title>
+  <link rel="stylesheet" href="./theme-tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #090d16;
+      overflow: hidden;
+    }
+    .theme-app-shell {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      height: 100vh;
+    }
+    .theme-sidebar {
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--theme-text-primary);
+      margin-bottom: 16px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      cursor: pointer;
+      color: var(--theme-text-secondary);
+      border: 1px solid transparent;
+    }
+    .nav-item.active {
+      background: color-mix(in srgb, var(--theme-primary-accent) 16%, transparent);
+      border-color: var(--theme-border-strong);
+      color: var(--theme-text-primary);
+    }
+    .main-column { display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 20px;
+      border-bottom: 1px solid var(--theme-border-subtle);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .quick-theme-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .quick-swatch-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.16s ease;
+    }
+    .quick-swatch-btn:hover { transform: scale(1.16); border-color: #fff; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 24px 20px; }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      gap: 8px;
+    }
+    @media (max-width: 760px) {
+      .theme-app-shell { grid-template-columns: 1fr; }
+      .theme-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="theme-app-shell">
+    <aside class="theme-sidebar">
+      <div>
+        <div class="brand-title">✦ Aether AI IDE</div>
+        <div class="nav-list">
+          <div class="nav-item active">Custom Theme Mod v2</div>
+          <div class="nav-item">Architecture Notes</div>
+          <div class="nav-item">Playground</div>
+        </div>
+      </div>
+      <button class="theme-send-btn" id="open-studio-sidebar" style="width:100%;">
+        🎨 Custom Theme Mod
+      </button>
+    </aside>
+
+    <main class="main-column">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <strong>Workspace Chat</strong>
+          <div class="quick-theme-strip" id="quick-theme-strip" title="Coba tema instan 1 klik"></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="theme-send-btn" id="open-studio-btn">✦ Theme Mod</button>
+        </div>
+      </header>
+
+      <section class="chat-scroll">
+        <div class="theme-chat-feed" id="chat-feed">
+          <div class="theme-message-row" data-role="user">
+            <div class="theme-avatar" data-role="user">U</div>
+            <div class="theme-bubble" data-role="user">
+              Coba ganti tema lewat titik warna di atas atau buka panel <code>Theme Mod</code> di kanan!
+            </div>
+          </div>
+
+          <div class="theme-message-row" data-role="ai">
+            <div class="theme-avatar" data-role="ai">AI</div>
+            <div class="theme-bubble" data-role="ai">
+              Menu sekarang jauh lebih ringkas: kamu bisa langsung mencoba <strong>8 tema bawaan</strong> lengkap dengan backdrop &amp; partikel sebelum mengunggah foto atau video sendiri. Pengaturan detail tersimpan rapi di accordion bawah agar tidak membingungkan.
+              <pre><div class="theme-code-header"><span>js</span><span>Simple Mod UI</span></div><code>// 1 klik ganti tema bawaan, atau drop foto/video untuk Auto-Palette OKLCH
+engine.applyPreset('sakura-twilight');</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="theme-composer-wrap">
+        <div class="theme-composer-box">
+          <textarea class="theme-composer-input" id="prompt-input" rows="2" placeholder="Ketik pesan di sini..."></textarea>
+          <div class="composer-footer">
+            <div style="display:flex;gap:6px;">
+              <button class="theme-toolbar-pill" type="button">✦ Model: Pro</button>
+              <button class="theme-toolbar-pill" type="button">📎 Attach</button>
+            </div>
+            <button class="theme-send-btn" id="send-btn" type="button">Send ↵</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { ThemeEngine, BUILT_IN_PRESETS } from './theme-engine.js';
+    import { ThemeStudio } from './theme-studio.js';
+
+    const engine = new ThemeEngine();
+    const studio = new ThemeStudio(engine);
+
+    // Populate 1-click quick theme dots in topbar so users can try themes immediately
+    const strip = document.getElementById('quick-theme-strip');
+    BUILT_IN_PRESETS.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.className = 'quick-swatch-btn';
+      btn.title = `Coba tema: ${preset.name}`;
+      btn.style.background = `linear-gradient(135deg, ${preset.swatches[0]}, ${preset.swatches[1]})`;
+      btn.addEventListener('click', () => engine.applyPreset(preset.id));
+      strip.appendChild(btn);
+    });
+
+    document.getElementById('open-studio-btn').addEventListener('click', () => studio.toggle());
+    document.getElementById('open-studio-sidebar').addEventListener('click', () => studio.toggle());
+
+    const feed = document.getElementById('chat-feed');
+    const input = document.getElementById('prompt-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    function sendDemoMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+      engine.sfx.play('send');
+
+      const userRow = document.createElement('div');
+      userRow.className = 'theme-message-row';
+      userRow.dataset.role = 'user';
+      userRow.innerHTML = `<div class="theme-avatar" data-role="user">U</div><div class="theme-bubble" data-role="user"></div>`;
+      userRow.querySelector('.theme-bubble').textContent = text;
+      feed.appendChild(userRow);
+      input.value = '';
+      feed.parentElement.scrollTop = feed.parentElement.scrollHeight;
+
+      setTimeout(() => {
+        const aiRow = document.createElement('div');
+        aiRow.className = 'theme-message-row';
+        aiRow.dataset.role = 'ai';
+        aiRow.innerHTML = `<div class="theme-avatar" data-role="ai">AI</div><div class="theme-bubble" data-role="ai">Pesan diterima! Kamu juga bisa drag &amp; drop foto atau video live wallpaper ke panel <strong>Theme Mod</strong>.</div>`;
+        feed.appendChild(aiRow);
+        engine.sfx.play('aiComplete');
+        feed.parentElement.scrollTop = feed.parentElement.scrollHeight;
+      }, 480);
+    }
+
+    sendBtn.addEventListener('click', sendDemoMessage);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendDemoMessage();
+      }
+    });
+  </script>
+</body>
+</html>
