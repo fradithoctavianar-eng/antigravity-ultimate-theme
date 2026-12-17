@@ -1,28 +1,74 @@
-# SKILL: Install & Uninstall Antigravity Ultimate Custom Theme Mod
+---
+name: antigravity-ultimate-theme
+description: >-
+  Install, inspect, configure, or uninstall the Antigravity Ultimate Custom Theme Mod
+  (20 main themes, 20 ornamental chat bubble themes, persistent photo/video wallpapers
+  with OKLCH auto-palette extraction, 60fps Canvas particles, and procedural ambient
+  soundscapes) for Antigravity, Cursor, VS Code, or Windsurf desktop applications.
+  Use when the user asks to install, preview, troubleshoot, check status of, or remove
+  this desktop theme mod.
+---
 
-## CRITICAL RULE FOR AI AGENT
-**DO NOT** start a `localhost` web server or open `index.html` in a browser preview.
-The user wants to **patch the Antigravity desktop application UI directly** so the theme, wallpaper, transparent sidebar, and ornamental chat bubbles appear inside Antigravity itself.
+# Antigravity Ultimate Custom Theme Mod
 
-## Installation Steps
-1. Ensure you are inside the cloned `antigravity-ultimate-theme` directory.
-2. Run the zero-dependency Node.js installer:
+## Overview
+
+This skill helps users install, verify, or cleanly uninstall the **Antigravity Ultimate Custom Theme Mod** on Electron / VS Code-based AI IDEs (**Antigravity**, **Cursor**, **VS Code**, and **Windsurf**).
+
+- **100% local & offline**: Zero external network calls, zero third-party npm dependencies (Node.js 18+ stdlib only).
+- **Reversible by default**: Always creates a `.ag-theme-bak` backup of the original `workbench.html` before modifying anything.
+
+## Important Rules for AI Agents
+
+1. **Do NOT launch a localhost preview server** unless the user explicitly asks to preview `index.html` in a browser. The main purpose of this package is patching the desktop IDE UI directly.
+2. **Respect sandbox & permission boundaries**: Modifying an IDE's installation folder (e.g. `%LOCALAPPDATA%\Programs\Antigravity` or `/Applications/Antigravity.app`) requires write access outside the project workspace.
+   - Always run `--dry-run` first so the user can see the exact files to be touched.
+   - If your terminal sandbox or security policy restricts writing to host application directories, **do not attempt to bypass it**. Instead, give the user the exact one-line terminal command below so they can run it directly in their own terminal.
+
+## Installation Workflow
+
+1. **Check prerequisites**: Confirm Node.js 18+ is available (`node -v`).
+2. **Preview changes safely (dry run)**:
    ```bash
-   node install.mjs
+   node install.mjs --dry-run
    ```
-3. If `install.mjs` cannot auto-detect the Antigravity installation directory:
-   - Locate the Antigravity installation folder on the user's machine (on Windows, check `%LOCALAPPDATA%\Programs\Antigravity`, `%LOCALAPPDATA%\Antigravity`, or where `Antigravity.exe` is located; on macOS, check `/Applications/Antigravity.app`).
-   - Run:
+   *(If invoked from an Agensi.io skill folder where the script is under `scripts/`, run `node scripts/install.mjs --dry-run`.)*
+3. **Install into the target IDE**:
+   - Antigravity (default):
      ```bash
-     node install.mjs --path "<DETECTED_ANTIGRAVITY_PATH>"
+     node install.mjs
      ```
-4. Once `install.mjs` succeeds, instruct the user to **restart Antigravity** (or reload window). After restarting, a **"Theme Mod"** button will appear at the bottom-left (shortcut: `Alt + T`).
+   - Other supported IDEs (`cursor`, `vscode`, `windsurf`, or `all`):
+     ```bash
+     node install.mjs --target cursor
+     ```
+   - Custom installation path (if auto-detection fails):
+     ```bash
+     node install.mjs --path "<DETECTED_IDE_PATH>"
+     ```
+     Common paths:
+     - Windows: `%LOCALAPPDATA%\Programs\Antigravity`
+     - macOS: `/Applications/Antigravity.app/Contents/Resources/app`
+     - Linux: `/usr/share/antigravity/resources/app`
+4. **Verify installation**:
+   ```bash
+   node install.mjs --status
+   ```
+5. **Instruct the user to restart the IDE**. After restarting:
+   - Click the **Theme Mod** pill at the bottom-left or press **`Alt + T`** to open the Theme Mod drawer.
+   - Use **`Alt + Shift + Z`** for Zen Mode and **`Alt + Shift + B`** to hide/show the sidebar.
 
-## Uninstallation Steps
-To completely uninstall and restore Antigravity to its default theme:
-1. Run:
+## Uninstallation Workflow
+
+1. Run the uninstaller (pass `--target` or `--path` if used during install):
    ```bash
    node install.mjs --uninstall
    ```
-   (Pass `--path "<ANTIGRAVITY_PATH>"` if a custom path was used during install.)
-2. Instruct the user to **restart Antigravity**.
+2. Verify removal with `node install.mjs --status` (should report `NOT INSTALLED`).
+3. Instruct the user to **restart the IDE** to return to the default appearance.
+
+## Troubleshooting
+
+- **Permission error (`EACCES` / `EPERM`)**: Close the IDE completely and re-run in an Administrator terminal (Windows) or with `sudo` (macOS/Linux).
+- **Theme disappeared after an IDE update**: Desktop IDE auto-updates overwrite `workbench.html`. Re-run `node install.mjs` and restart; saved wallpapers and theme settings in IndexedDB/`localStorage` remain intact.
+- **"Installation appears to be corrupt" notice**: Expected in VS Code-derived Electron apps whenever `workbench.html` is modified; users can dismiss it or restore the original file anytime via `node install.mjs --uninstall`.

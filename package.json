@@ -1,0 +1,36 @@
+{
+  "name": "antigravity-ultimate-theme",
+  "version": "2.1.0",
+  "description": "Ultimate Custom Theme Mod for Antigravity, Cursor, VS Code, and Windsurf with 20 main themes, 20 ornamental chat bubble styles, persistent photo/video wallpapers (OKLCH auto-palette), 60fps particles, and procedural ambient soundscapes.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "antigravity-theme": "./install.mjs"
+  },
+  "scripts": {
+    "install:mod": "node install.mjs",
+    "dry-run": "node install.mjs --dry-run",
+    "status": "node install.mjs --status",
+    "uninstall:mod": "node install.mjs --uninstall"
+  },
+  "keywords": [
+    "antigravity",
+    "theme",
+    "cursor",
+    "vscode",
+    "windsurf",
+    "electron",
+    "ai-ide",
+    "oklch",
+    "wallpaper",
+    "agent-skill"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme.git"
+  },
+  "homepage": "https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme#readme"
+}

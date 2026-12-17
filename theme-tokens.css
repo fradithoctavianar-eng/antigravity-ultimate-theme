@@ -976,7 +976,7 @@
   transition: filter 0.35s ease, transform 0.18s ease-out;
 }
 
-/* Auto-Hide / Collapse Sidebar (Ctrl+B) */
+/* Auto-Hide / Collapse Sidebar (Alt+Shift+B) */
 [data-theme-engine="active"][data-sidebar-hidden="true"] .theme-app-shell {
   grid-template-columns: 0px 1fr !important;
 }
@@ -988,7 +988,7 @@
   border-right: none;
 }
 
-/* Zen / Showcase Mode (Alt+Z): Sembunyikan UI chat sejenak untuk menikmati wallpaper */
+/* Zen / Showcase Mode (Alt+Shift+Z): Temporarily hide chat UI to enjoy wallpaper */
 [data-theme-engine="active"][data-zen-mode="true"] .theme-sidebar,
 [data-theme-engine="active"][data-zen-mode="true"] .chat-scroll,
 [data-theme-engine="active"][data-zen-mode="true"] .theme-composer-wrap,

@@ -123,13 +123,17 @@ function mountLauncherButton(studio) {
   const btn = document.createElement('button');
   btn.id = 'ag-theme-mod-fab';
   btn.type = 'button';
-  btn.title = 'Buka Ultimate Theme Mod Menu (Alt + T)';
-  btn.innerHTML = `<span class="ag-dot"></span><span>Theme Mod</span>`;
+  btn.title = 'Open Ultimate Theme Mod Menu (Alt + T)';
+  const dot = document.createElement('span');
+  dot.className = 'ag-dot';
+  const label = document.createElement('span');
+  label.textContent = 'Theme Mod';
+  btn.append(dot, label);
   btn.addEventListener('click', () => studio.toggle());
   document.body.appendChild(btn);
 
   window.addEventListener('keydown', (e) => {
-    if (e.altKey && e.key.toLowerCase() === 't') {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't') {
       e.preventDefault();
       studio.toggle();
     }

@@ -307,12 +307,48 @@ const DRAWER_STYLES = `
 }
 `;
 
+let _ttPolicy = null;
+let _ttInitTried = false;
+
+function getTrustedTypesPolicy() {
+  if (_ttInitTried) return _ttPolicy;
+  _ttInitTried = true;
+  if (typeof window !== 'undefined' && window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
+    try {
+      _ttPolicy = window.trustedTypes.createPolicy('ag-theme-mod', {
+        createHTML: (input) => input
+      });
+    } catch {
+      _ttPolicy = window.trustedTypes.defaultPolicy || null;
+    }
+  }
+  return _ttPolicy;
+}
+
+function setSafeHTML(element, html) {
+  const policy = getTrustedTypesPolicy();
+  if (policy && typeof policy.createHTML === 'function') {
+    element.innerHTML = policy.createHTML(html);
+  } else {
+    element.innerHTML = html;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export class ThemeStudio {
   constructor(engine) {
     this.engine = engine;
     this.isOpen = false;
     this.activeCategory = 'all';
-    this.statusMessage = '20 Tema Utama & 20 Tema Bubble siap dipakai.';
+    this.statusMessage = '20 Main Themes & 20 Bubble Themes ready.';
     this._injectStyles();
     this._buildDrawer();
   }
@@ -330,17 +366,17 @@ export class ThemeStudio {
     this.overlay.className = 'tm-drawer-overlay';
     this.overlay.setAttribute('data-open', 'false');
 
-    this.overlay.innerHTML = `
+    setSafeHTML(this.overlay, `
       <div class="tm-scrim-click" id="tm-scrim"></div>
       <aside class="tm-drawer" role="dialog" aria-label="Theme Mod Menu">
         <div class="tm-header">
           <div class="tm-title">
             <strong>✦ Theme Mod Menu</strong>
-            <span>20 Tema Utama • 20 Tema Bubble • Antigravity Ready</span>
+            <span>20 Main Themes • 20 Bubble Themes • Antigravity Ready</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" class="tm-switch" id="tm-master-switch" title="Master Mod ON/OFF" />
-            <button class="tm-btn" id="tm-close-btn" style="padding:4px 8px;">✕</button>
+            <button class="tm-btn" id="tm-close-btn" style="padding:4px 8px;" aria-label="Close">✕</button>
           </div>
         </div>
         <div class="tm-scroll" id="tm-scroll"></div>
@@ -352,7 +388,7 @@ export class ThemeStudio {
           </div>
         </div>
       </aside>
-    `;
+    `);
 
     document.body.appendChild(this.overlay);
     this.scrollEl = this.overlay.querySelector('#tm-scroll');
@@ -363,16 +399,16 @@ export class ThemeStudio {
     this.overlay.querySelector('#tm-close-btn').addEventListener('click', () => this.close());
     this.masterSwitch.addEventListener('change', (e) => {
       this.engine.setEnabled(e.target.checked);
-      this._setStatus(e.target.checked ? 'Theme Mod aktif.' : 'Theme Mod dimatikan.');
+      this._setStatus(e.target.checked ? 'Theme Mod enabled.' : 'Theme Mod disabled.');
     });
     this.overlay.querySelector('#tm-undo-btn').addEventListener('click', () => {
       const ok = this.engine.undo();
-      this._setStatus(ok ? 'Undo berhasil.' : 'Belum ada riwayat Undo.');
+      this._setStatus(ok ? 'Undo applied.' : 'Nothing to undo yet.');
       this._renderContent();
     });
     this.overlay.querySelector('#tm-reset-btn').addEventListener('click', () => {
       this.engine.resetDefault();
-      this._setStatus('Reset ke tema default.');
+      this._setStatus('Reset to default theme.');
       this._renderContent();
     });
 
@@ -414,15 +450,15 @@ export class ThemeStudio {
 
     const hasParticles = s.particles.preset !== 'off';
 
-    this.scrollEl.innerHTML = `
-      <!-- 1. TABEL SCROLLABLE: 20 TEMA UTAMA -->
+    setSafeHTML(this.scrollEl, `
+      <!-- 1. SCROLLABLE TABLE: 20 MAIN THEMES -->
       <div class="tm-card">
         <div class="tm-card-title">
-          <span>1. Pilih Tema Utama (${filteredThemes.length}/${BUILT_IN_PRESETS.length})</span>
+          <span>1. Main Themes (${filteredThemes.length}/${BUILT_IN_PRESETS.length})</span>
         </div>
         <div class="tm-filter-bar">
           ${[
-            ['all', 'Semua'],
+            ['all', 'All'],
             ['fantasy', 'Fantasy'],
             ['cyber', 'Cyber'],
             ['dark', 'Dark'],
@@ -435,18 +471,18 @@ export class ThemeStudio {
           <table class="tm-table">
             <thead>
               <tr>
-                <th style="width:46px;">Warna</th>
-                <th>Nama Tema</th>
-                <th style="width:32px;text-align:right;">Aktif</th>
+                <th style="width:46px;">Swatch</th>
+                <th>Theme Name</th>
+                <th style="width:40px;text-align:right;">Active</th>
               </tr>
             </thead>
             <tbody>
               ${filteredThemes.map((p) => `
-                <tr data-preset-id="${p.id}" data-selected="${s.presetId === p.id}">
-                  <td><span class="tm-swatch-bar" style="background:${p.previewGradient}"></span></td>
+                <tr data-preset-id="${escapeHtml(p.id)}" data-selected="${s.presetId === p.id}">
+                  <td><span class="tm-swatch-bar" style="background:${escapeHtml(p.previewGradient)}"></span></td>
                   <td>
-                    <span class="tm-row-name">${p.name}</span>
-                    <span class="tm-row-tag">${p.tag}</span>
+                    <span class="tm-row-name">${escapeHtml(p.name)}</span>
+                    <span class="tm-row-tag">${escapeHtml(p.tag)}</span>
                   </td>
                   <td style="text-align:right;">
                     <span class="tm-check-badge">${s.presetId === p.id ? '✓' : ''}</span>
@@ -458,12 +494,12 @@ export class ThemeStudio {
         </div>
       </div>
 
-      <!-- 2. TABEL SCROLLABLE: 20 TEMA BUBBLE CHAT -->
+      <!-- 2. SCROLLABLE TABLE: 20 CHAT BUBBLE THEMES -->
       <div class="tm-card">
         <div class="tm-card-title">
-          <span>2. Tema Bubble Chat (${BUBBLE_THEME_PRESETS.length} Gaya)</span>
+          <span>2. Chat Bubble Themes (${BUBBLE_THEME_PRESETS.length} Styles)</span>
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;text-transform:none;letter-spacing:0;color:var(--theme-text-secondary);cursor:pointer;">
-            <span>Ornamen</span>
+            <span>Ornaments</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-ornaments" ${s.bubbles.ornamentsEnabled ? 'checked' : ''} style="transform:scale(0.8);" />
           </label>
         </div>
@@ -471,18 +507,18 @@ export class ThemeStudio {
           <table class="tm-table">
             <thead>
               <tr>
-                <th style="width:48px;">Gaya</th>
-                <th>Nama Bubble</th>
-                <th style="width:32px;text-align:right;">Aktif</th>
+                <th style="width:48px;">Style</th>
+                <th>Bubble Name</th>
+                <th style="width:40px;text-align:right;">Active</th>
               </tr>
             </thead>
             <tbody>
               ${BUBBLE_THEME_PRESETS.map((b) => `
-                <tr data-bubble-theme="${b.id}" data-selected="${s.bubbles.themeId === b.id}">
-                  <td><span class="tm-bubble-chip" style="${b.previewStyle}">${b.badge || '✦'}</span></td>
+                <tr data-bubble-theme="${escapeHtml(b.id)}" data-selected="${s.bubbles.themeId === b.id}">
+                  <td><span class="tm-bubble-chip" style="${escapeHtml(b.previewStyle)}">${escapeHtml(b.badge || '✦')}</span></td>
                   <td>
-                    <span class="tm-row-name">${b.name}</span>
-                    <span class="tm-row-tag">${b.tag}</span>
+                    <span class="tm-row-name">${escapeHtml(b.name)}</span>
+                    <span class="tm-row-tag">${escapeHtml(b.tag)}</span>
                   </td>
                   <td style="text-align:right;">
                     <span class="tm-check-badge">${s.bubbles.themeId === b.id ? '✓' : ''}</span>
@@ -494,46 +530,46 @@ export class ThemeStudio {
         </div>
       </div>
 
-      <!-- 3. QUICK TOGGLE FITUR (TERMASUK ZEN MODE & SIDEBAR HIDE) -->
+      <!-- 3. QUICK FEATURE TOGGLES -->
       <div class="tm-card">
-        <div class="tm-card-title"><span>3. Quick Toggle Fitur</span></div>
+        <div class="tm-card-title"><span>3. Quick Toggles</span></div>
         <div class="tm-toggle-grid">
           <label class="tm-toggle-pill">
             <span>Full Wallpaper</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-fullwall" ${s.media.fullWallpaper ? 'checked' : ''} />
           </label>
           <label class="tm-toggle-pill">
-            <span>Tampil Media</span>
+            <span>Show Media</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-wall" ${s.media.enabled ? 'checked' : ''} />
           </label>
           <label class="tm-toggle-pill">
-            <span>Partikel</span>
+            <span>Particles</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-part" ${hasParticles ? 'checked' : ''} />
           </label>
           <label class="tm-toggle-pill">
             <span>Sound FX</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-sfx" ${s.audio.enabled ? 'checked' : ''} />
           </label>
-          <label class="tm-toggle-pill" title="Shortcut: Alt + Z">
+          <label class="tm-toggle-pill" title="Shortcut: Alt + Shift + Z">
             <span>Zen Mode</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-zen" ${s.zenMode ? 'checked' : ''} />
           </label>
-          <label class="tm-toggle-pill" title="Shortcut: Ctrl + B">
+          <label class="tm-toggle-pill" title="Shortcut: Alt + Shift + B">
             <span>Hide Sidebar</span>
             <input type="checkbox" class="tm-switch" id="tm-qt-hide-sb" ${s.sidebarHidden ? 'checked' : ''} />
           </label>
         </div>
       </div>
 
-      <!-- 4. UPLOAD WALLPAPER (PERMANEN VIA INDEXEDDB + FOKUS X/Y) -->
+      <!-- 4. WALLPAPER UPLOAD (PERSISTENT VIA INDEXEDDB + FOCAL X/Y) -->
       <div class="tm-card">
         <div class="tm-card-title">
-          <span>4. Wallpaper Foto / Video (Auto-Save)</span>
-          ${s.media.type !== 'none' ? `<button class="tm-btn" id="tm-clear-media" style="padding:2px 7px;font-size:10px;">Hapus</button>` : ''}
+          <span>4. Photo / Video Wallpaper (Auto-Save)</span>
+          ${s.media.type !== 'none' ? `<button class="tm-btn" id="tm-clear-media" style="padding:2px 7px;font-size:10px;">Remove</button>` : ''}
         </div>
         <label class="tm-dropzone" id="tm-dropzone">
-          <strong>${s.media.type === 'none' ? 'Klik atau Drop Foto / Video' : `Media Tersimpan (${s.media.type.toUpperCase()}) — Ganti`}</strong>
-          <span>Tersimpan permanen (IndexedDB) • Warna UI otomatis adaptif</span>
+          <strong>${s.media.type === 'none' ? 'Click or Drop Photo / Video' : `Saved Media (${escapeHtml(s.media.type.toUpperCase())}) — Replace`}</strong>
+          <span>Persisted locally (IndexedDB) • Auto-adaptive OKLCH UI palette</span>
           <input type="file" id="tm-media-input" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm" style="display:none;" />
         </label>
         <div class="tm-chip-row">
@@ -548,11 +584,11 @@ export class ThemeStudio {
         </div>
         <div class="tm-grid-2">
           <label class="tm-field">
-            <span>Fokus X (${s.media.focalX ?? 50}%)</span>
+            <span>Focal X (${s.media.focalX ?? 50}%)</span>
             <input class="tm-range" type="range" id="tm-focal-x" min="0" max="100" value="${s.media.focalX ?? 50}" />
           </label>
           <label class="tm-field">
-            <span>Fokus Y (${s.media.focalY ?? 50}%)</span>
+            <span>Focal Y (${s.media.focalY ?? 50}%)</span>
             <input class="tm-range" type="range" id="tm-focal-y" min="0" max="100" value="${s.media.focalY ?? 50}" />
           </label>
         </div>
@@ -562,7 +598,7 @@ export class ThemeStudio {
             <input class="tm-range" type="range" id="tm-media-zoom" min="1.0" max="1.45" step="0.01" value="${s.media.zoom ?? 1.02}" />
           </label>
           <label class="tm-field">
-            <span>Fit Layar</span>
+            <span>Screen Fit</span>
             <select class="tm-select" id="tm-media-fit">
               <option value="cover" ${s.media.fit === 'cover' ? 'selected' : ''}>Full Cover</option>
               <option value="contain" ${s.media.fit === 'contain' ? 'selected' : ''}>Contain</option>
@@ -571,32 +607,32 @@ export class ThemeStudio {
           </label>
         </div>
         <label class="tm-row" style="font-size:11.5px;">
-          <span>Mouse Parallax Halus pada Wallpaper</span>
+          <span>Subtle Mouse Parallax on Wallpaper</span>
           <input type="checkbox" class="tm-switch" id="tm-media-parallax" ${s.media.parallax ? 'checked' : ''} />
         </label>
       </div>
 
-      <!-- 5. PENGATURAN PRO (SIDEBAR, OPENING, COMPOSER, AMBIENT RAIN/LO-FI) -->
+      <!-- 5. PRO SETTINGS (SIDEBAR, OPENING FX, COMPOSER, AMBIENT AUDIO) -->
       <details class="tm-accordion">
-        <summary>⚙️ Transparansi, Opening FX & Ambient Audio</summary>
+        <summary>⚙️ Transparency, Opening FX &amp; Ambient Audio</summary>
         <div class="tm-acc-body">
           <div class="tm-grid-2">
             <label class="tm-field">
-              <span>Opasitas Sidebar (${Math.round((s.media.sidebarOpacity ?? 0.22) * 100)}%)</span>
+              <span>Sidebar Opacity (${Math.round((s.media.sidebarOpacity ?? 0.22) * 100)}%)</span>
               <input class="tm-range" type="range" id="tm-sidebar-op" min="0" max="0.85" step="0.02" value="${s.media.sidebarOpacity ?? 0.22}" />
             </label>
             <label class="tm-field">
-              <span>Blur Sidebar (${s.media.sidebarBlur ?? 2}px)</span>
+              <span>Sidebar Blur (${s.media.sidebarBlur ?? 2}px)</span>
               <input class="tm-range" type="range" id="tm-sidebar-blur" min="0" max="16" step="1" value="${s.media.sidebarBlur ?? 2}" />
             </label>
           </div>
           <label class="tm-field">
-            <span>Gelap Layar Full Wallpaper (${Math.round((s.media.fullwallScrim ?? 0.08) * 100)}%)</span>
+            <span>Full Wallpaper Dim Scrim (${Math.round((s.media.fullwallScrim ?? 0.08) * 100)}%)</span>
             <input class="tm-range" type="range" id="tm-fullwall-scrim" min="0" max="0.65" step="0.02" value="${s.media.fullwallScrim ?? 0.08}" />
           </label>
           <div class="tm-grid-2">
             <label class="tm-field">
-              <span>Efek Opening</span>
+              <span>Opening Effect</span>
               <select class="tm-select" id="tm-open-fx">
                 <option value="blur-fade" ${s.openingEffect === 'blur-fade' ? 'selected' : ''}>Cinematic Blur Fade</option>
                 <option value="cyber-glitch" ${s.openingEffect === 'cyber-glitch' ? 'selected' : ''}>Cyber Glitch Boot</option>
@@ -604,7 +640,7 @@ export class ThemeStudio {
               </select>
             </label>
             <label class="tm-field">
-              <span>Animasi AI Mengetik</span>
+              <span>AI Typing Indicator</span>
               <select class="tm-select" id="tm-typing-style">
                 <option value="starlight-pulse" ${s.typingIndicatorStyle === 'starlight-pulse' ? 'selected' : ''}>Starlight Pulse</option>
                 <option value="cyber-scanline" ${s.typingIndicatorStyle === 'cyber-scanline' ? 'selected' : ''}>Cyber Scanline</option>
@@ -613,7 +649,7 @@ export class ThemeStudio {
             </label>
           </div>
           <label class="tm-row" style="font-size:11.5px;">
-            <span>Sinkronkan Ornamen ke Kotak Composer</span>
+            <span>Sync Ornaments to Composer Box</span>
             <input type="checkbox" class="tm-switch" id="tm-comp-orn" ${s.composer.syncOrnaments ? 'checked' : ''} />
           </label>
           <div class="tm-grid-2">
@@ -621,19 +657,19 @@ export class ThemeStudio {
               <span>Ambient Soundscape</span>
               <select class="tm-select" id="tm-amb-preset">
                 <option value="off" ${(s.audio.ambientPreset || 'off') === 'off' ? 'selected' : ''}>Off</option>
-                <option value="gentle-rain" ${s.audio.ambientPreset === 'gentle-rain' ? 'selected' : ''}>Hujan Rintik</option>
-                <option value="night-wind" ${s.audio.ambientPreset === 'night-wind' ? 'selected' : ''}>Angin Malam</option>
+                <option value="gentle-rain" ${s.audio.ambientPreset === 'gentle-rain' ? 'selected' : ''}>Gentle Rain</option>
+                <option value="night-wind" ${s.audio.ambientPreset === 'night-wind' ? 'selected' : ''}>Night Wind</option>
                 <option value="lofi-hum" ${s.audio.ambientPreset === 'lofi-hum' ? 'selected' : ''}>Lo-Fi Warm Hum</option>
               </select>
             </label>
             <label class="tm-field">
-              <span>Volume Ambient (${Math.round((s.audio.ambientVolume ?? 0.22) * 100)}%)</span>
+              <span>Ambient Volume (${Math.round((s.audio.ambientVolume ?? 0.22) * 100)}%)</span>
               <input class="tm-range" type="range" id="tm-amb-vol" min="0" max="0.8" step="0.02" value="${s.audio.ambientVolume ?? 0.22}" />
             </label>
           </div>
           <div class="tm-grid-2">
             <label class="tm-field">
-              <span>Efek Partikel</span>
+              <span>Particle Effect</span>
               <select class="tm-select" id="tm-part-preset">
                 <option value="off" ${s.particles.preset === 'off' ? 'selected' : ''}>Off</option>
                 <option value="starlight" ${s.particles.preset === 'starlight' ? 'selected' : ''}>Starlight</option>
@@ -644,7 +680,7 @@ export class ThemeStudio {
               </select>
             </label>
             <label class="tm-field">
-              <span>Sound Pack SFX</span>
+              <span>SFX Sound Pack</span>
               <select class="tm-select" id="tm-sfx-pack">
                 <option value="scifi-crystal" ${s.audio.pack === 'scifi-crystal' ? 'selected' : ''}>Sci-Fi Crystal</option>
                 <option value="soft-mechanical" ${s.audio.pack === 'soft-mechanical' ? 'selected' : ''}>Soft Mechanical</option>
@@ -653,12 +689,12 @@ export class ThemeStudio {
             </label>
           </div>
           <label class="tm-field">
-            <span>Teks Sapaan Welcome Screen</span>
-            <input class="tm-input" id="tm-welcome-text" value="${s.welcomeGreeting || ''}" placeholder="Hey Ibnu, what should we build today?" />
+            <span>Welcome Screen Greeting</span>
+            <input class="tm-input" id="tm-welcome-text" value="${escapeHtml(s.welcomeGreeting || '')}" placeholder="What should we build today?" />
           </label>
         </div>
       </details>
-    `;
+    `);
 
     this._bindDrawerEvents();
   }
@@ -674,7 +710,7 @@ export class ThemeStudio {
     this.scrollEl.querySelectorAll('tr[data-preset-id]').forEach((row) => {
       row.addEventListener('click', () => {
         this.engine.applyPreset(row.dataset.presetId);
-        this._setStatus(`Tema "${row.querySelector('.tm-row-name').textContent}" aktif.`);
+        this._setStatus(`Theme "${row.querySelector('.tm-row-name').textContent}" active.`);
         this._renderContent();
       });
     });
@@ -689,7 +725,7 @@ export class ThemeStudio {
     this.scrollEl.querySelectorAll('tr[data-bubble-theme]').forEach((row) => {
       row.addEventListener('click', () => {
         this.engine.applyBubbleTheme(row.dataset.bubbleTheme);
-        this._setStatus(`Bubble "${row.querySelector('.tm-row-name').textContent}" aktif.`);
+        this._setStatus(`Bubble "${row.querySelector('.tm-row-name').textContent}" active.`);
         this._renderContent();
       });
     });
@@ -715,10 +751,10 @@ export class ThemeStudio {
     const dropzone = this.scrollEl.querySelector('#tm-dropzone');
     const handleFile = async (file) => {
       if (!file) return;
-      this._setStatus('Menyimpan ke IndexedDB & mengekstrak palet...');
+      this._setStatus('Saving to IndexedDB & extracting OKLCH palette...');
       try {
         await this.engine.loadWallpaperFile(file);
-        this._setStatus(`Wallpaper "${file.name}" tersimpan permanen!`);
+        this._setStatus(`Wallpaper "${file.name}" saved locally!`);
         this._renderContent();
       } catch (err) {
         this._setStatus(err.message);
@@ -735,7 +771,7 @@ export class ThemeStudio {
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
         this.engine.clearMedia();
-        this._setStatus('Media wallpaper dihapus dari IndexedDB.');
+        this._setStatus('Wallpaper media removed from IndexedDB.');
         this._renderContent();
       });
     }

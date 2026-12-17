@@ -36,7 +36,7 @@ export const DEFAULT_THEME_CONFIG = {
   zenMode: false,
   sidebarHidden: false,
   welcomeEnabled: true,
-  welcomeGreeting: 'Hey Ibnu, what should we build today?',
+  welcomeGreeting: 'What should we build today?',
   typingIndicatorStyle: 'starlight-pulse', // starlight-pulse | cyber-scanline | floating-dots
   ambientBackdrop:
     'radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.30), transparent 46%), radial-gradient(circle at 82% 78%, rgba(168, 85, 247, 0.28), transparent 50%), linear-gradient(145deg, #060a14 0%, #0e172e 100%)',
@@ -1363,10 +1363,10 @@ export class ThemeEngine {
 
   _bindShortcutsAndParallax() {
     this._onGlobalKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'b') {
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         this.update({ sidebarHidden: !this.state.sidebarHidden }, { recordUndo: false });
-      } else if (e.altKey && e.key.toLowerCase() === 'z') {
+      } else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         this.update({ zenMode: !this.state.zenMode }, { recordUndo: false });
       }
@@ -1391,7 +1391,9 @@ export class ThemeEngine {
         if (!header) {
           header = document.createElement('div');
           header.className = 'theme-code-header';
-          header.innerHTML = '<span>code</span>';
+          const codeLabel = document.createElement('span');
+          codeLabel.textContent = 'code';
+          header.appendChild(codeLabel);
           pre.prepend(header);
         }
         if (!header.querySelector('.theme-copy-code-btn')) {
@@ -1762,7 +1764,7 @@ export class ThemeEngine {
     const isVideo = file.type.startsWith('video/');
     const isImage = file.type.startsWith('image/');
     if (!isVideo && !isImage) {
-      throw new Error('Format tidak didukung. Gunakan PNG, JPG, WEBP, MP4, atau WEBM.');
+      throw new Error('Unsupported format. Please use PNG, JPG, WEBP, MP4, or WEBM.');
     }
 
     if (this.ambientSyncController) {
@@ -1785,7 +1787,7 @@ export class ThemeEngine {
       img.alt = 'Theme Wallpaper';
       await new Promise((resolve, reject) => {
         img.onload = resolve;
-        img.onerror = () => reject(new Error('Gagal memuat gambar wallpaper.'));
+        img.onerror = () => reject(new Error('Failed to load wallpaper image.'));
         img.src = objectUrl;
       });
       this.wallpaperLayer.appendChild(img);
@@ -1979,7 +1981,7 @@ export class ThemeEngine {
   importJSON(jsonText) {
     const parsed = JSON.parse(jsonText);
     if (!parsed || typeof parsed !== 'object' || !parsed.palette) {
-      throw new Error('Format JSON ThemeConfig tidak valid.');
+      throw new Error('Invalid ThemeConfig JSON format.');
     }
     this._pushUndo();
     this.state = deepMerge(DEFAULT_THEME_CONFIG, parsed);

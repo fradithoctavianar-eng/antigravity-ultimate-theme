@@ -1,0 +1,20 @@
+{
+  "name": "antigravity-ultimate-theme",
+  "displayName": "Antigravity Ultimate Theme Mod",
+  "version": "2.1.0",
+  "description": "Custom desktop theme engine with 20 main themes, 20 ornamental chat bubble styles, persistent photo/video wallpapers (OKLCH auto-palette), 60fps particles, and procedural ambient soundscapes.",
+  "author": {
+    "name": "fradithoctavianar-eng",
+    "url": "https://github.com/fradithoctavianar-eng"
+  },
+  "homepage": "https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme.git"
+  },
+  "suggestedPrompts": [
+    "Preview what the Antigravity Ultimate Theme Mod installer will change using dry-run",
+    "Check the current installation status of the Antigravity Ultimate Theme Mod",
+    "Help me install or uninstall the Antigravity Ultimate Theme Mod on my IDE"
+  ]
+}

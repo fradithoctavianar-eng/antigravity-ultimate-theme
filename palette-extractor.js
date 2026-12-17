@@ -491,7 +491,7 @@ export async function extractPaletteFromVideoFile(videoUrl, frameCount = 3) {
 
     probe.onerror = () => {
       cleanup();
-      reject(new Error('Gagal memuat metadata video untuk ekstraksi warna.'));
+      reject(new Error('Failed to load video metadata for color extraction.'));
     };
 
     probe.onloadedmetadata = async () => {

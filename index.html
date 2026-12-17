@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" data-theme-engine="active">
+<html lang="en" data-theme-engine="active">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ultimate Custom Theme Mod (Simple UI/UX v2)</title>
+  <title>Antigravity Ultimate Custom Theme Mod — Playground</title>
   <link rel="stylesheet" href="./theme-tokens.css" />
   <style>
     * { box-sizing: border-box; }
@@ -88,23 +88,23 @@
   <div class="theme-app-shell">
     <aside class="theme-sidebar">
       <div>
-        <div class="brand-title">✦ Aether AI IDE</div>
+        <div class="brand-title">✦ Antigravity Theme Mod</div>
         <div class="nav-list">
-          <div class="nav-item active">Custom Theme Mod v2</div>
-          <div class="nav-item">Architecture Notes</div>
-          <div class="nav-item">Playground</div>
+          <div class="nav-item active">Theme Playground</div>
+          <div class="nav-item">Bubble Ornaments</div>
+          <div class="nav-item">Wallpaper &amp; OKLCH</div>
         </div>
       </div>
       <button class="theme-send-btn" id="open-studio-sidebar" style="width:100%;">
-        🎨 Custom Theme Mod
+        ✦ Open Theme Mod
       </button>
     </aside>
 
     <main class="main-column">
       <header class="topbar">
         <div style="display:flex;align-items:center;gap:10px;">
-          <strong>Workspace Chat</strong>
-          <div class="quick-theme-strip" id="quick-theme-strip" title="Coba tema instan 1 klik"></div>
+          <strong>Workspace Chat Preview</strong>
+          <div class="quick-theme-strip" id="quick-theme-strip" title="1-click theme preview"></div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="theme-send-btn" id="open-studio-btn">✦ Theme Mod</button>
@@ -116,15 +116,15 @@
           <div class="theme-message-row" data-role="user">
             <div class="theme-avatar" data-role="user">U</div>
             <div class="theme-bubble" data-role="user">
-              Coba ganti tema lewat titik warna di atas atau buka panel <code>Theme Mod</code> di kanan!
+              Try switching themes via the swatches above or open the <code>Theme Mod</code> drawer on the right!
             </div>
           </div>
 
           <div class="theme-message-row" data-role="ai">
             <div class="theme-avatar" data-role="ai">AI</div>
             <div class="theme-bubble" data-role="ai">
-              Menu sekarang jauh lebih ringkas: kamu bisa langsung mencoba <strong>8 tema bawaan</strong> lengkap dengan backdrop &amp; partikel sebelum mengunggah foto atau video sendiri. Pengaturan detail tersimpan rapi di accordion bawah agar tidak membingungkan.
-              <pre><div class="theme-code-header"><span>js</span><span>Simple Mod UI</span></div><code>// 1 klik ganti tema bawaan, atau drop foto/video untuk Auto-Palette OKLCH
+              Preview all <strong>20 built-in main themes</strong> and <strong>20 ornamental chat bubble styles</strong> with ambient particles, soundscapes, and persistent photo/video wallpapers.
+              <pre><div class="theme-code-header"><span>js</span><span>Ultimate Theme Engine</span></div><code>// 1-click preset switch, or drop a photo/video for OKLCH auto-palette
 engine.applyPreset('sakura-twilight');</code></pre>
             </div>
           </div>
@@ -133,7 +133,7 @@ engine.applyPreset('sakura-twilight');</code></pre>
 
       <div class="theme-composer-wrap">
         <div class="theme-composer-box">
-          <textarea class="theme-composer-input" id="prompt-input" rows="2" placeholder="Ketik pesan di sini..."></textarea>
+          <textarea class="theme-composer-input" id="prompt-input" rows="2" placeholder="Type a preview message..."></textarea>
           <div class="composer-footer">
             <div style="display:flex;gap:6px;">
               <button class="theme-toolbar-pill" type="button">✦ Model: Pro</button>
@@ -153,12 +153,11 @@ engine.applyPreset('sakura-twilight');</code></pre>
     const engine = new ThemeEngine();
     const studio = new ThemeStudio(engine);
 
-    // Populate 1-click quick theme dots in topbar so users can try themes immediately
     const strip = document.getElementById('quick-theme-strip');
     BUILT_IN_PRESETS.forEach((preset) => {
       const btn = document.createElement('button');
       btn.className = 'quick-swatch-btn';
-      btn.title = `Coba tema: ${preset.name}`;
+      btn.title = `Try theme: ${preset.name}`;
       btn.style.background = `linear-gradient(135deg, ${preset.swatches[0]}, ${preset.swatches[1]})`;
       btn.addEventListener('click', () => engine.applyPreset(preset.id));
       strip.appendChild(btn);
@@ -171,26 +170,39 @@ engine.applyPreset('sakura-twilight');</code></pre>
     const input = document.getElementById('prompt-input');
     const sendBtn = document.getElementById('send-btn');
 
+    function createMessageRow(role, avatarText, messageText) {
+      const row = document.createElement('div');
+      row.className = 'theme-message-row';
+      row.dataset.role = role;
+      const avatar = document.createElement('div');
+      avatar.className = 'theme-avatar';
+      avatar.dataset.role = role;
+      avatar.textContent = avatarText;
+      const bubble = document.createElement('div');
+      bubble.className = 'theme-bubble';
+      bubble.dataset.role = role;
+      bubble.textContent = messageText;
+      row.append(avatar, bubble);
+      return row;
+    }
+
     function sendDemoMessage() {
       const text = input.value.trim();
       if (!text) return;
       engine.sfx.play('send');
 
-      const userRow = document.createElement('div');
-      userRow.className = 'theme-message-row';
-      userRow.dataset.role = 'user';
-      userRow.innerHTML = `<div class="theme-avatar" data-role="user">U</div><div class="theme-bubble" data-role="user"></div>`;
-      userRow.querySelector('.theme-bubble').textContent = text;
-      feed.appendChild(userRow);
+      feed.appendChild(createMessageRow('user', 'U', text));
       input.value = '';
       feed.parentElement.scrollTop = feed.parentElement.scrollHeight;
 
       setTimeout(() => {
-        const aiRow = document.createElement('div');
-        aiRow.className = 'theme-message-row';
-        aiRow.dataset.role = 'ai';
-        aiRow.innerHTML = `<div class="theme-avatar" data-role="ai">AI</div><div class="theme-bubble" data-role="ai">Pesan diterima! Kamu juga bisa drag &amp; drop foto atau video live wallpaper ke panel <strong>Theme Mod</strong>.</div>`;
-        feed.appendChild(aiRow);
+        feed.appendChild(
+          createMessageRow(
+            'ai',
+            'AI',
+            'Message received! You can also drag & drop a photo or video wallpaper into the Theme Mod drawer.'
+          )
+        );
         engine.sfx.play('aiComplete');
         feed.parentElement.scrollTop = feed.parentElement.scrollHeight;
       }, 480);
