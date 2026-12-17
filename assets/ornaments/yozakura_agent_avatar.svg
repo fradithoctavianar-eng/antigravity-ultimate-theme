@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="yaBg" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#3d1420"/>
+      <stop offset="62%" stop-color="#171224"/>
+      <stop offset="100%" stop-color="#0d0b16"/>
+    </radialGradient>
+    <radialGradient id="yaLantern" cx="50%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#fff5f8"/>
+      <stop offset="38%" stop-color="#ff5c8a"/>
+      <stop offset="78%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="32" fill="url(#yaBg)"/>
+  <circle cx="32" cy="32" r="29" stroke="#ef4444" stroke-width="1.6" opacity="0.65"/>
+  <!-- Shrine Lantern (Chochin) -->
+  <line x1="32" y1="9" x2="32" y2="17" stroke="#fbcfe8" stroke-width="2" stroke-linecap="round"/>
+  <rect x="24" y="16" width="16" height="4" rx="1.5" fill="#2a1420" stroke="#fbcfe8" stroke-width="0.8"/>
+  <ellipse cx="32" cy="32" rx="14.5" ry="15" fill="url(#yaLantern)"/>
+  <ellipse cx="32" cy="32" rx="18" ry="18.5" stroke="#ff5c8a" stroke-width="1" opacity="0.35"/>
+  <path d="M 19 27 Q 32 30 45 27 M 18 33 Q 32 36 46 33 M 20 39 Q 32 41.5 44 39" stroke="#7f1d1d" stroke-width="1.1" opacity="0.55"/>
+  <rect x="24.5" y="45" width="15" height="3.8" rx="1.4" fill="#2a1420" stroke="#fbcfe8" stroke-width="0.8"/>
+  <line x1="32" y1="48.8" x2="32" y2="56" stroke="#ff5c8a" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="15" cy="19" r="1.6" fill="#fbcfe8" opacity="0.9"/>
+  <circle cx="49" cy="21" r="1.4" fill="#ff8fab" opacity="0.9"/>
+</svg>

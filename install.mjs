@@ -23,7 +23,7 @@ import { readCdpPort } from './cdp-daemon.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const MOD_VERSION = '2.1.0';
+const MOD_VERSION = '2.2.0';
 const MARKER_START = '<!-- AG-ULTIMATE-THEME-MOD-START -->';
 const MARKER_END = '<!-- AG-ULTIMATE-THEME-MOD-END -->';
 const TRUSTED_TYPES_POLICY_NAME = 'ag-theme-mod';
@@ -32,6 +32,8 @@ const MOD_FILES = [
   'theme-tokens.css',
   'palette-extractor.js',
   'particles-and-sfx.js',
+  'boot-vfx.js',
+  'usage-hud.js',
   'theme-engine.js',
   'theme-studio.js',
   'antigravity-injector.js'
@@ -431,6 +433,10 @@ ${MARKER_END}`;
     for (const file of MOD_FILES) {
       fs.copyFileSync(path.join(assetDir, file), path.join(targetModDir, file));
     }
+    const bundledAssetsDir = path.join(assetDir, 'assets');
+    if (fs.existsSync(bundledAssetsDir)) {
+      fs.cpSync(bundledAssetsDir, path.join(targetModDir, 'assets'), { recursive: true, force: true });
+    }
 
     fs.writeFileSync(
       path.join(targetModDir, 'mod-meta.json'),
@@ -539,7 +545,52 @@ function patchWindowsShortcuts(enable = true, dryRun = false) {
   return (res.stdout || '').split(/\r?\n/).filter(Boolean);
 }
 
+function getAutoStartPath() {
+  const home = os.homedir();
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+    return path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'AntigravityUltimateTheme.vbs');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(home, 'Library', 'LaunchAgents', 'com.antigravity.ultimate-theme.plist');
+  }
+  const cfg = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+  return path.join(cfg, 'autostart', 'antigravity-ultimate-theme.desktop');
+}
+
+function manageAutoStart(enable = true, dryRun = false) {
+  const target = getAutoStartPath();
+  if (dryRun) return target;
+  if (!enable) {
+    if (fs.existsSync(target)) {
+      fs.unlinkSync(target);
+      return `REMOVED:${target}`;
+    }
+    return `NONE:${target}`;
+  }
+
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const daemonScript = path.join(__dirname, 'cdp-daemon.mjs');
+  const nodeBin = process.execPath;
+  if (process.platform === 'win32') {
+    const vbs = [
+      'Set sh = CreateObject("WScript.Shell")',
+      `sh.CurrentDirectory = "${__dirname.replace(/"/g, '""')}"`,
+      `sh.Run """${nodeBin.replace(/"/g, '""')}"" ""${daemonScript.replace(/"/g, '""')}""", 0, False`
+    ].join('\r\n') + '\r\n';
+    fs.writeFileSync(target, vbs, 'utf-8');
+  } else if (process.platform === 'darwin') {
+    const plist = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n  <key>Label</key><string>com.antigravity.ultimate-theme</string>\n  <key>ProgramArguments</key><array><string>${nodeBin}</string><string>${daemonScript}</string></array>\n  <key>RunAtLoad</key><true/>\n  <key>KeepAlive</key><true/>\n</dict></plist>\n`;
+    fs.writeFileSync(target, plist, 'utf-8');
+  } else {
+    const desktop = `[Desktop Entry]\nType=Application\nName=Antigravity Ultimate Theme Daemon\nExec="${nodeBin}" "${daemonScript}"\nHidden=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n`;
+    fs.writeFileSync(target, desktop, 'utf-8');
+  }
+  return `ENABLED:${target}`;
+}
+
 async function runCdpMode(opts) {
+  const autoStartPath = getAutoStartPath();
   if (opts.status) {
     const pid = readCdpDaemonPid();
     const healthy = await checkCdpHealth();
@@ -547,6 +598,7 @@ async function runCdpMode(opts) {
     console.log('\n[CDP Mode Status]');
     console.log(`  Daemon PID  : ${pid || 'Not running'}`);
     console.log(`  Asset Server: ${healthy ? `http://127.0.0.1:${CDP_PORT} (OK)` : 'Offline'}`);
+    console.log(`  Auto-Start  : ${fs.existsSync(autoStartPath) ? `Enabled (${autoStartPath})` : 'Disabled'}`);
     console.log(`  App CDP Port: ${cdpPort || 'Not detected (launch Antigravity with --remote-debugging-port=0)'}`);
     return;
   }
@@ -554,7 +606,7 @@ async function runCdpMode(opts) {
   if (opts.uninstall) {
     const pid = readCdpDaemonPid();
     if (opts.dryRun) {
-      console.log(`\n[Dry Run] Would stop CDP daemon PID=${pid || 'none'} and remove --remote-debugging-port=0 from shortcuts.`);
+      console.log(`\n[Dry Run] Would stop CDP daemon PID=${pid || 'none'}, remove auto-start (${autoStartPath}), and clean shortcuts.`);
       return;
     }
     if (pid) {
@@ -562,9 +614,10 @@ async function runCdpMode(opts) {
       console.log(`[CDP] Stopped daemon (PID ${pid})`);
     }
     if (fs.existsSync(CDP_PID_FILE)) fs.unlinkSync(CDP_PID_FILE);
+    console.log('[CDP] Auto-Start:', manageAutoStart(false, false));
     const sc = patchWindowsShortcuts(false, false);
     if (sc.length) console.log('[CDP] Shortcuts:', sc.join(', '));
-    console.log('\n[Done] CDP daemon stopped and shortcuts restored.');
+    console.log('\n[Done] CDP daemon stopped, auto-start removed, and shortcuts restored.');
     return;
   }
 
@@ -573,6 +626,7 @@ async function runCdpMode(opts) {
     console.log('\n[Dry Run] CDP Mode (Antigravity App 2.0):');
     console.log(`  - Daemon script : ${path.join(__dirname, 'cdp-daemon.mjs')}`);
     console.log(`  - Asset server  : http://127.0.0.1:${CDP_PORT}`);
+    console.log(`  - Auto-Start    : ${autoStartPath}`);
     console.log(`  - Shortcuts     : ${sc.length ? sc.map((s) => s.path).join(', ') : 'none found (launch with --remote-debugging-port=0)'}`);
     return;
   }
@@ -583,9 +637,15 @@ async function runCdpMode(opts) {
     console.log('[CDP] Tip: Launch Antigravity with --remote-debugging-port=0 so DevToolsActivePort is created.');
   }
 
+  console.log('[CDP] Auto-Start:', manageAutoStart(true, false));
+
   const existingPid = readCdpDaemonPid();
   if (existingPid && await checkCdpHealth()) {
     console.log(`[CDP] Daemon already running (PID ${existingPid}) at http://127.0.0.1:${CDP_PORT}`);
+  } else if (process.platform === 'win32' && fs.existsSync(autoStartPath)) {
+    const child = spawn('wscript.exe', ['//B', autoStartPath], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.unref();
+    console.log(`[CDP] Launched silent background daemon via Startup script at http://127.0.0.1:${CDP_PORT}`);
   } else {
     const logFd = fs.openSync(CDP_LOG_FILE, 'a');
     const child = spawn(process.execPath, [path.join(__dirname, 'cdp-daemon.mjs')], {

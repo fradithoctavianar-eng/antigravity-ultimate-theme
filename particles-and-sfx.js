@@ -13,7 +13,9 @@ export class ParticleEngine {
     this.lastTime = 0;
     this.width = 0;
     this.height = 0;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = 1;
+    this.targetFrameMs = 33.3; // 30fps cap: 50-80% less GPU/CPU & DWM overhead on 60-144Hz displays
+    this.isWindowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
 
     this.mouseTargetX = 0;
     this.mouseTargetY = 0;
@@ -55,6 +57,14 @@ export class ParticleEngine {
         this._evaluateLoop();
       }
     };
+    this._onWindowBlur = () => {
+      this.isWindowFocused = false;
+      this.stop();
+    };
+    this._onWindowFocus = () => {
+      this.isWindowFocused = true;
+      this._evaluateLoop();
+    };
     this._onMotionChange = (e) => {
       this.isReducedMotion = e.matches;
       this._evaluateLoop();
@@ -62,6 +72,8 @@ export class ParticleEngine {
 
     window.addEventListener('resize', this._onResize, { passive: true });
     window.addEventListener('mousemove', this._onMouseMove, { passive: true });
+    window.addEventListener('blur', this._onWindowBlur);
+    window.addEventListener('focus', this._onWindowFocus);
     document.addEventListener('visibilitychange', this._onVisibility);
     this.reducedMotionQuery.addEventListener('change', this._onMotionChange);
   }
@@ -69,10 +81,10 @@ export class ParticleEngine {
   resize() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(this.width * this.dpr);
-    this.canvas.height = Math.floor(this.height * this.dpr);
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.dpr = 1;
+    this.canvas.width = Math.max(1, Math.floor(this.width));
+    this.canvas.height = Math.max(1, Math.floor(this.height));
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   updateConfig(partial) {
@@ -142,7 +154,7 @@ export class ParticleEngine {
   }
 
   _evaluateLoop() {
-    if (this.config.preset === 'off' || this.isReducedMotion || this.isPausedByVisibility) {
+    if (this.config.preset === 'off' || this.isReducedMotion || this.isPausedByVisibility || !this.isWindowFocused) {
       this.stop();
       if (this.config.preset === 'off' || this.isReducedMotion) {
         this.ctx.clearRect(0, 0, this.width, this.height);
@@ -156,10 +168,12 @@ export class ParticleEngine {
     if (this.rafId !== null) return;
     this.lastTime = performance.now();
     const loop = (now) => {
-      const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+      this.rafId = window.requestAnimationFrame(loop);
+      const elapsedMs = now - this.lastTime;
+      if (elapsedMs < this.targetFrameMs) return;
+      const dt = Math.min(elapsedMs / 1000, 0.08);
       this.lastTime = now;
       this._step(dt, now / 1000);
-      this.rafId = window.requestAnimationFrame(loop);
     };
     this.rafId = window.requestAnimationFrame(loop);
   }
@@ -281,6 +295,8 @@ export class ParticleEngine {
     this.stop();
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('mousemove', this._onMouseMove);
+    if (this._onWindowBlur) window.removeEventListener('blur', this._onWindowBlur);
+    if (this._onWindowFocus) window.removeEventListener('focus', this._onWindowFocus);
     document.removeEventListener('visibilitychange', this._onVisibility);
     this.reducedMotionQuery.removeEventListener('change', this._onMotionChange);
   }

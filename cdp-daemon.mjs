@@ -19,8 +19,40 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const DEFAULT_PORT = 47829;
-const POLL_INTERVAL_MS = 2500;
+const POLL_INTERVAL_MS = 900;
 const PID_FILE = path.join(__dirname, 'cdp-daemon.pid');
+
+export function getStateFilePath() {
+  const home = os.homedir();
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+    return path.join(appData, 'antigravity-ultimate-theme', 'state.json');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(home, 'Library', 'Application Support', 'antigravity-ultimate-theme', 'state.json');
+  }
+  const cfg = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+  return path.join(cfg, 'antigravity-ultimate-theme', 'state.json');
+}
+
+function readPersistedState() {
+  try {
+    const p = getStateFilePath();
+    if (!fs.existsSync(p)) return null;
+    const parsed = JSON.parse(fs.readFileSync(p, 'utf-8'));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedState(stateObj) {
+  const p = getStateFilePath();
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  const tmp = `${p}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(stateObj, null, 2), 'utf-8');
+  fs.renameSync(tmp, p);
+}
 
 const MIME_TYPES = {
   '.js': 'application/javascript; charset=utf-8',
@@ -28,6 +60,11 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.html': 'text/html; charset=utf-8'
 };
 
@@ -35,6 +72,8 @@ const ALLOWED_FILES = new Set([
   'theme-tokens.css',
   'palette-extractor.js',
   'particles-and-sfx.js',
+  'boot-vfx.js',
+  'usage-hud.js',
   'theme-engine.js',
   'theme-studio.js',
   'antigravity-injector.js'
@@ -240,11 +279,14 @@ function cdpEvaluate(wsUrl, expression, timeoutMs = 6000) {
 }
 
 function buildInjectExpr(serverOrigin) {
+  const savedState = readPersistedState();
+  const stateJson = JSON.stringify(savedState);
   return `(async () => {
     if (window.__AG_ULTIMATE_THEME_ENGINE__) return 'already-active';
     if (window.__AG_ULTIMATE_THEME_LOADING__) return 'loading';
     window.__AG_ULTIMATE_THEME_LOADING__ = true;
     try {
+      window.__AG_ULTIMATE_SAVED_STATE__ = ${stateJson};
       if (!document.getElementById('ag-ultimate-theme-tokens')) {
         const cssText = await fetch(${JSON.stringify(serverOrigin + '/theme-tokens.css')}).then(r => r.text());
         const st = document.createElement('style');
@@ -262,34 +304,124 @@ function buildInjectExpr(serverOrigin) {
   })()`;
 }
 
+function isLocalOrigin(origin) {
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    return (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (u.hostname === '127.0.0.1' || u.hostname === 'localhost');
+  } catch {
+    return false;
+  }
+}
+
 function startAssetServer(port = DEFAULT_PORT) {
   const server = http.createServer((req, res) => {
     const urlPath = (req.url || '/').split('?')[0];
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    const origin = req.headers.origin || '';
+    const localOrigin = isLocalOrigin(origin);
+    if (origin && localOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.setHeader('Cache-Control', 'no-store');
 
-    if (urlPath === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: true, pid: process.pid, dir: __dirname }));
+    if (req.method === 'OPTIONS') {
+      res.writeHead(localOrigin ? 204 : 403);
+      res.end();
       return;
     }
 
-    const fileName = urlPath.replace(/^\/+/, '');
-    if (!ALLOWED_FILES.has(fileName)) {
+    if (urlPath === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, pid: process.pid, dir: __dirname, stateFile: getStateFilePath() }));
+      return;
+    }
+
+    if (urlPath === '/state') {
+      if (!localOrigin) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Local origin required' }));
+        return;
+      }
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(readPersistedState()));
+        return;
+      }
+      if (req.method === 'POST') {
+        let body = '';
+        let aborted = false;
+        req.setEncoding('utf-8');
+        req.on('data', (chunk) => {
+          body += chunk;
+          if (body.length > 512 * 1024) {
+            aborted = true;
+            res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: 'Payload too large' }));
+            req.destroy();
+          }
+        });
+        req.on('end', () => {
+          if (aborted) return;
+          try {
+            const parsed = JSON.parse(body);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Invalid state');
+            writePersistedState(parsed);
+            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: true }));
+          } catch (err) {
+            res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: err.message }));
+          }
+        });
+        return;
+      }
+    }
+
+    const relPath = decodeURIComponent(urlPath).replace(/^\/+/, '');
+    const isAllowedAsset = relPath.startsWith('assets/') && !relPath.includes('..');
+    if (!ALLOWED_FILES.has(relPath) && !isAllowedAsset) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
       return;
     }
 
-    const filePath = path.join(__dirname, fileName);
-    if (!fs.existsSync(filePath)) {
+    const filePath = path.resolve(__dirname, relPath);
+    if (!filePath.startsWith(path.resolve(__dirname)) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Missing file');
       return;
     }
 
-    const ext = path.extname(fileName).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    const ext = path.extname(filePath).toLowerCase();
+    const mime = MIME_TYPES[ext] || 'application/octet-stream';
+    const stat = fs.statSync(filePath);
+    const range = req.headers.range;
+    if (range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (m) {
+        const start = m[1] ? parseInt(m[1], 10) : 0;
+        const end = m[2] ? Math.min(parseInt(m[2], 10), stat.size - 1) : stat.size - 1;
+        if (start <= end && start < stat.size) {
+          res.writeHead(206, {
+            'Content-Type': mime,
+            'Accept-Ranges': 'bytes',
+            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+            'Content-Length': end - start + 1
+          });
+          fs.createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+      }
+    }
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': stat.size
+    });
     fs.createReadStream(filePath).pipe(res);
   });
 
@@ -322,6 +454,13 @@ async function runOnce(serverOrigin) {
 async function main() {
   const port = Number(process.env.AG_THEME_PORT || DEFAULT_PORT);
   const serverOrigin = `http://127.0.0.1:${port}`;
+  try {
+    const alive = await httpGetJson(`${serverOrigin}/health`, 800);
+    if (alive && alive.ok) {
+      console.log(`[cdp-daemon] Already running on ${serverOrigin} (PID ${alive.pid}). Exiting.`);
+      process.exit(0);
+    }
+  } catch {}
   const server = await startAssetServer(port);
   fs.writeFileSync(PID_FILE, String(process.pid), 'utf-8');
   console.log(`[cdp-daemon] Serving assets at ${serverOrigin} (PID ${process.pid})`);

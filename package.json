@@ -1,7 +1,7 @@
 {
   "name": "antigravity-ultimate-theme",
-  "version": "2.1.0",
-  "description": "Ultimate Custom Theme Mod for Antigravity, Cursor, VS Code, and Windsurf with 20 main themes, 20 ornamental chat bubble styles, persistent photo/video wallpapers (OKLCH auto-palette), 60fps particles, and procedural ambient soundscapes.",
+  "version": "2.2.0",
+  "description": "Ultimate Custom Theme Mod (Free Edition) for Antigravity App 2.0 (CDP), Cursor, VS Code, and Windsurf with 1 bundled live wallpaper (Azure Blade), 20 curated themes, 20 ornamental bubble styles, custom wallpaper upload (OKLCH auto-palette), Usage Quota HUD, and zero-dependency local daemon.",
   "type": "module",
   "license": "MIT",
   "engines": {

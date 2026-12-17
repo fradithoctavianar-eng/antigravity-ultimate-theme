@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <defs>
+    <linearGradient id="mtEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="52%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#ef3340"/>
+    </linearGradient>
+  </defs>
+  <path d="M 3 28 L 3 9 Q 3 3 9 3 L 28 3" stroke="url(#mtEdge)" stroke-width="1.65" stroke-linecap="round" opacity="0.92"/>
+  <path d="M 7 19 L 7 11 Q 7 7 11 7 L 19 7" stroke="#e2e8f0" stroke-width="0.95" stroke-linecap="round" opacity="0.72"/>
+  <!-- Full Moon + Miniature Torii Crest -->
+  <circle cx="12.5" cy="12.5" r="4.1" fill="#e2e8f0" opacity="0.9"/>
+  <path d="M 9 12.2 Q 12.5 13 16 12.2" stroke="#181a20" stroke-width="1.05" stroke-linecap="round"/>
+  <path d="M 10.7 12.5 L 10.7 16.2 M 14.3 12.5 L 14.3 16.2" stroke="#ef3340" stroke-width="1.05" stroke-linecap="round"/>
+  <circle cx="31" cy="3" r="1.45" fill="#f8fafc" opacity="0.9"/>
+  <circle cx="3" cy="31" r="1.45" fill="#ef3340" opacity="0.92"/>
+</svg>

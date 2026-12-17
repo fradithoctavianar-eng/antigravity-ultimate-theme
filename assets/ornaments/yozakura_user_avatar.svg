@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="yuBg" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#3a1932"/>
+      <stop offset="65%" stop-color="#191326"/>
+      <stop offset="100%" stop-color="#0f0c18"/>
+    </radialGradient>
+    <linearGradient id="yuPetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff5f8"/>
+      <stop offset="50%" stop-color="#ff8fab"/>
+      <stop offset="100%" stop-color="#ff5c8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="32" fill="url(#yuBg)"/>
+  <circle cx="32" cy="32" r="29" stroke="#ff5c8a" stroke-width="1.6" opacity="0.65"/>
+  <g transform="translate(32, 33)" fill="url(#yuPetal)">
+    <path d="M 0 -5 C 5 -18 11 -16 6 -4 C 4 0 1 1 0 1 C -1 1 -4 0 -6 -4 C -11 -16 -5 -18 0 -5 Z" transform="rotate(0)"/>
+    <path d="M 0 -5 C 5 -18 11 -16 6 -4 C 4 0 1 1 0 1 C -1 1 -4 0 -6 -4 C -11 -16 -5 -18 0 -5 Z" transform="rotate(72)"/>
+    <path d="M 0 -5 C 5 -18 11 -16 6 -4 C 4 0 1 1 0 1 C -1 1 -4 0 -6 -4 C -11 -16 -5 -18 0 -5 Z" transform="rotate(144)"/>
+    <path d="M 0 -5 C 5 -18 11 -16 6 -4 C 4 0 1 1 0 1 C -1 1 -4 0 -6 -4 C -11 -16 -5 -18 0 -5 Z" transform="rotate(216)"/>
+    <path d="M 0 -5 C 5 -18 11 -16 6 -4 C 4 0 1 1 0 1 C -1 1 -4 0 -6 -4 C -11 -16 -5 -18 0 -5 Z" transform="rotate(288)"/>
+    <circle cx="0" cy="0" r="3.4" fill="#fff5f8"/>
+    <circle cx="0" cy="0" r="1.6" fill="#ef4444"/>
+  </g>
+</svg>

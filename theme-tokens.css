@@ -83,10 +83,9 @@
   width: 100%;
   height: 100%;
   object-fit: var(--theme-media-fit);
-  filter: blur(var(--theme-media-blur)) brightness(var(--theme-media-brightness));
-  transform: scale(1.03);
-  transition: filter 0.35s ease;
-  will-change: transform;
+  filter: var(--theme-media-filter, none);
+  transform: translate3d(var(--theme-media-parallax-x, 0px), var(--theme-media-parallax-y, 0px), 0) scale(var(--theme-media-zoom, 1.02));
+  object-position: var(--theme-media-pos-x, 50%) var(--theme-media-pos-y, 50%);
 }
 
 .theme-scrim-layer {

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <defs>
+    <linearGradient id="yzEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbcfe8"/>
+      <stop offset="50%" stop-color="#ff5c8a"/>
+      <stop offset="100%" stop-color="#ef4444"/>
+    </linearGradient>
+  </defs>
+  <path d="M 3 28 L 3 9 Q 3 3 9 3 L 28 3" stroke="url(#yzEdge)" stroke-width="1.65" stroke-linecap="round" opacity="0.92"/>
+  <path d="M 7 20 L 7 11 Q 7 7 11 7 L 20 7" stroke="#fbcfe8" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+  <!-- 5-petal sakura blossom -->
+  <g transform="translate(12, 12)" fill="#ff8fab">
+    <ellipse cx="0" cy="-3.4" rx="1.6" ry="2.7"/>
+    <ellipse cx="3.2" cy="-1" rx="1.6" ry="2.7" transform="rotate(72 3.2 -1)"/>
+    <ellipse cx="2" cy="2.8" rx="1.6" ry="2.7" transform="rotate(144 2 2.8)"/>
+    <ellipse cx="-2" cy="2.8" rx="1.6" ry="2.7" transform="rotate(216 -2 2.8)"/>
+    <ellipse cx="-3.2" cy="-1" rx="1.6" ry="2.7" transform="rotate(288 -3.2 -1)"/>
+    <circle cx="0" cy="0" r="1.2" fill="#fff5f8"/>
+  </g>
+  <circle cx="31" cy="3" r="1.5" fill="#fbcfe8" opacity="0.9"/>
+  <circle cx="3" cy="31" r="1.4" fill="#ef4444" opacity="0.88"/>
+</svg>

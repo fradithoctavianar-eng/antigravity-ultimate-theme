@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="muBg" cx="50%" cy="34%" r="64%">
+      <stop offset="0%" stop-color="#272b36"/>
+      <stop offset="58%" stop-color="#111319"/>
+      <stop offset="100%" stop-color="#08090d"/>
+    </radialGradient>
+    <radialGradient id="muMoon" cx="46%" cy="42%" r="54%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </radialGradient>
+    <linearGradient id="muPillar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f1116"/>
+      <stop offset="55%" stop-color="#7f1d1d"/>
+      <stop offset="100%" stop-color="#ff2e43"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="32" fill="url(#muBg)"/>
+  <circle cx="32" cy="32" r="29" stroke="#e2e8f0" stroke-width="1.5" opacity="0.58"/>
+  <circle cx="32" cy="24" r="13.5" fill="url(#muMoon)"/>
+  <circle cx="28" cy="21" r="3" fill="#cbd5e1" opacity="0.4"/>
+  <!-- Torii Gate Silhouette -->
+  <path d="M 14 27 Q 32 30.8 50 27 L 48.2 30.6 Q 32 33.4 15.8 30.6 Z" fill="#0d0e13"/>
+  <rect x="17.5" y="34" width="29" height="2.8" rx="0.8" fill="#0d0e13"/>
+  <rect x="21.5" y="30.5" width="3.8" height="22" rx="0.8" fill="url(#muPillar)"/>
+  <rect x="38.7" y="30.5" width="3.8" height="22" rx="0.8" fill="url(#muPillar)"/>
+  <rect x="30.4" y="30.5" width="3.2" height="4.5" fill="#ef3340"/>
+</svg>

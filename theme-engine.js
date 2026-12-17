@@ -28,15 +28,26 @@ export const UI_SELECTORS = {
 };
 
 export const DEFAULT_THEME_CONFIG = {
-  version: '2.0.0',
+  version: '2.2.0',
   enabled: true,
-  presetId: 'starsea-sword',
+  presetId: 'azure-blade',
   openingAnimation: true,
   openingEffect: 'blur-fade', // blur-fade | cyber-glitch | curtain-reveal
   zenMode: false,
   sidebarHidden: false,
   welcomeEnabled: true,
-  welcomeGreeting: 'What should we build today?',
+  welcomeGreeting: 'Focus locked. What are we shipping today?',
+  customGreetings: [
+    'Focus locked. What are we shipping today?',
+    'Clean code, sharp mind. Ready to build.',
+    'One problem at a time — let’s make it work cleanly.',
+    'System ready. Drop your next mission.',
+    'Ship fast, keep it clean. Where do we start?'
+  ],
+  usageHud: true,
+  breathingGlow: true,
+  panelOpacity: 0.85,
+  taskSoundPreset: 'auto',
   typingIndicatorStyle: 'starlight-pulse', // starlight-pulse | cyber-scanline | floating-dots
   ambientBackdrop:
     'radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.30), transparent 46%), radial-gradient(circle at 82% 78%, rgba(168, 85, 247, 0.28), transparent 50%), linear-gradient(145deg, #060a14 0%, #0e172e 100%)',
@@ -158,6 +169,47 @@ export const DEFAULT_THEME_CONFIG = {
 };
 
 export const BUILT_IN_PRESETS = [
+  /* --- FEATURED LIVE WALLPAPER (FREE EDITION) --- */
+  {
+    id: 'azure-blade',
+    name: 'Azure Blade [Live]',
+    tag: 'Glowing Katana · Cyan',
+    category: 'cyber',
+    bundledVideo: './assets/wallpapers/azure-blade.mp4',
+    swatches: ['#38bdf8', '#818cf8', '#060c1a'],
+    previewGradient: 'linear-gradient(135deg, #060c1a 0%, #0c4a6e 52%, #38bdf8 100%)',
+    patch: {
+      ambientBackdrop:
+        'radial-gradient(circle at 35% 58%, rgba(56, 189, 248, 0.34), transparent 48%), radial-gradient(circle at 75% 24%, rgba(129, 140, 248, 0.28), transparent 48%), linear-gradient(165deg, #091529 0%, #050914 100%)',
+      palette: {
+        primaryAccent: '#38bdf8',
+        secondaryAccent: '#818cf8',
+        accentGlow: 'rgba(56, 189, 248, 0.46)',
+        surfaceBase: '#060c1a',
+        sidebarBg: 'rgba(8, 15, 30, 0.42)',
+        modalBg: 'rgba(8, 15, 30, 0.96)',
+        scrimOverlay: 'rgba(6, 12, 24, 0.36)',
+        userBubbleBg: 'rgba(56, 189, 248, 0.22)',
+        aiBubbleBg: 'rgba(9, 16, 32, 0.78)',
+        composerBg: 'rgba(10, 18, 36, 0.84)',
+        codeBlockBg: 'rgba(6, 11, 22, 0.92)',
+        borderSubtle: 'rgba(56, 189, 248, 0.22)',
+        borderStrong: 'rgba(56, 189, 248, 0.58)',
+        textPrimary: '#f0f9ff',
+        textSecondary: '#bae6fd',
+        textMuted: '#7dd3fc'
+      },
+      bubbles: {
+        themeId: 'starsea-sword',
+        ornamentsEnabled: true,
+        ornament: 'starsea-sword',
+        user: { style: 'tinted-glass', radius: 16, asymmetricTail: false, glowIntensity: 0.42 },
+        ai: { style: 'neon-edge-glow', radius: 16, asymmetricTail: false, glowIntensity: 0.34 }
+      },
+      composer: { layout: 'floating-card', focusEffect: 'rotating-gradient', textColor: '#f0f9ff', caretColor: '#38bdf8' },
+      particles: { preset: 'starlight', autoTint: true, count: 52 }
+    }
+  },
   /* --- ANIME & FANTASY --- */
   {
     id: 'starsea-sword',
@@ -1416,21 +1468,83 @@ export class ThemeEngine {
       });
     };
     enhanceCodeBlocks();
-    this._codeObserver = new MutationObserver(() => enhanceCodeBlocks());
+    let codeTimer = null;
+    this._codeObserver = new MutationObserver(() => {
+      if (codeTimer) return;
+      codeTimer = window.setTimeout(() => {
+        codeTimer = null;
+        enhanceCodeBlocks();
+      }, 450);
+    });
     this._codeObserver.observe(document.body, { childList: true, subtree: true });
   }
 
   async _restoreSavedWallpaperFromIDB() {
+    if (!this.state.enabled) return;
     const blob = await loadMediaBlob('wallpaper');
     if (blob && blob.size > 0) {
       try {
         await this.loadWallpaperFile(blob, { persistToIDB: false, silent: true });
+        return;
       } catch {}
     }
+    const activeBuiltIn = BUILT_IN_PRESETS.find((p) => p.id === this.state.presetId);
+    if (activeBuiltIn && activeBuiltIn.bundledVideo) {
+      this.loadBundledVideo(activeBuiltIn.bundledVideo);
+    }
+  }
+
+  loadBundledVideo(relPath) {
+    if (!relPath || !this.wallpaperLayer) return;
+    if (this.ambientSyncController) {
+      this.ambientSyncController.stop();
+      this.ambientSyncController = null;
+    }
+    if (this.wallpaperMediaEl) {
+      if (this.wallpaperMediaEl.tagName === 'VIDEO') this.wallpaperMediaEl.pause();
+      this.wallpaperMediaEl.remove();
+      this.wallpaperMediaEl = null;
+    }
+    let resolvedUrl = relPath;
+    try { resolvedUrl = new URL(relPath, import.meta.url).href; } catch {}
+    const shouldPlay = Boolean(this.state.enabled && this.state.media.enabled && !document.hidden);
+    const video = document.createElement('video');
+    video.className = 'theme-wallpaper-media';
+    video.src = resolvedUrl;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.autoplay = shouldPlay;
+    video.preload = shouldPlay ? 'auto' : 'none';
+    this.wallpaperLayer.appendChild(video);
+    this.wallpaperMediaEl = video;
+    if (shouldPlay) video.play().catch(() => {});
+    this.state.media.enabled = true;
+    this.state.media.type = 'video';
+    this.state.media.url = resolvedUrl;
+  }
+
+  _getDaemonStateEndpoint() {
+    try {
+      const u = new URL('./state', import.meta.url);
+      if (u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost')) {
+        return u.href;
+      }
+    } catch {}
+    return null;
   }
 
   _loadSavedState() {
     try {
+      const diskState = window.__AG_ULTIMATE_SAVED_STATE__;
+      if (diskState && typeof diskState === 'object') {
+        const parsed = deepClone(diskState);
+        if (parsed.media && typeof parsed.media.url === 'string' && parsed.media.url.startsWith('blob:')) {
+          parsed.media.url = '';
+          parsed.media.type = 'none';
+        }
+        return deepMerge(DEFAULT_THEME_CONFIG, parsed);
+      }
       const raw = localStorage.getItem(this.storageKey);
       if (!raw) return deepClone(DEFAULT_THEME_CONFIG);
       const parsed = JSON.parse(raw);
@@ -1438,21 +1552,53 @@ export class ThemeEngine {
         parsed.media.url = '';
         parsed.media.type = 'none';
       }
-      return deepMerge(DEFAULT_THEME_CONFIG, parsed);
+      const merged = deepMerge(DEFAULT_THEME_CONFIG, parsed);
+      // Migrate existing localStorage state to daemon disk state once
+      const endpoint = this._getDaemonStateEndpoint();
+      if (endpoint) {
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged),
+          keepalive: true
+        }).catch(() => {});
+      }
+      return merged;
     } catch {
       return deepClone(DEFAULT_THEME_CONFIG);
     }
   }
 
-  _persistState() {
-    try {
-      const toSave = deepClone(this.state);
-      if (toSave.media.url.startsWith('blob:')) {
-        toSave.media.url = '';
-        toSave.media.type = 'none';
-      }
-      localStorage.setItem(this.storageKey, JSON.stringify(toSave));
-    } catch {}
+  _persistState(immediate = false) {
+    const flush = () => {
+      this._persistTimer = null;
+      try {
+        const toSave = deepClone(this.state);
+        if (toSave.media.url.startsWith('blob:')) {
+          toSave.media.url = '';
+          toSave.media.type = 'none';
+        }
+        const json = JSON.stringify(toSave);
+        window.__AG_ULTIMATE_SAVED_STATE__ = toSave;
+        localStorage.setItem(this.storageKey, json);
+        const endpoint = this._getDaemonStateEndpoint();
+        if (endpoint) {
+          fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: json,
+            keepalive: true
+          }).catch(() => {});
+        }
+      } catch {}
+    };
+    if (immediate) {
+      if (this._persistTimer) { clearTimeout(this._persistTimer); this._persistTimer = null; }
+      flush();
+      return;
+    }
+    if (this._persistTimer) clearTimeout(this._persistTimer);
+    this._persistTimer = setTimeout(flush, 250);
   }
 
   _loadUserPresets() {
@@ -1496,13 +1642,21 @@ export class ThemeEngine {
   }
 
   _bindEcoBatterySaver() {
-    this._onVisibilityChange = () => {
+    const syncVideoPlayback = () => {
       if (this.wallpaperMediaEl && this.wallpaperMediaEl.tagName === 'VIDEO') {
-        if (document.hidden) this.wallpaperMediaEl.pause();
-        else if (this.state.enabled && this.state.media.enabled) this.wallpaperMediaEl.play().catch(() => {});
+        const shouldPlay = !document.hidden && document.hasFocus() && this.state.enabled && this.state.media.enabled;
+        if (shouldPlay) this.wallpaperMediaEl.play().catch(() => {});
+        else this.wallpaperMediaEl.pause();
       }
     };
+    this._onVisibilityChange = syncVideoPlayback;
+    this._onWindowBlur = () => {
+      if (this.wallpaperMediaEl && this.wallpaperMediaEl.tagName === 'VIDEO') this.wallpaperMediaEl.pause();
+    };
+    this._onWindowFocus = syncVideoPlayback;
     document.addEventListener('visibilitychange', this._onVisibilityChange);
+    window.addEventListener('blur', this._onWindowBlur);
+    window.addEventListener('focus', this._onWindowFocus);
   }
 
   subscribe(fn) {
@@ -1540,11 +1694,20 @@ export class ThemeEngine {
   }
 
   setEnabled(enabled) {
-    this.update({ enabled: Boolean(enabled) }, { recordUndo: false, playSfx: true });
-    if (this.wallpaperMediaEl && this.wallpaperMediaEl.tagName === 'VIDEO') {
-      if (enabled && this.state.media.enabled && !document.hidden) this.wallpaperMediaEl.play().catch(() => {});
-      else this.wallpaperMediaEl.pause();
+    const next = Boolean(enabled);
+    this.update({ enabled: next }, { recordUndo: false, playSfx: next });
+    this._persistState(true);
+    if (next) {
+      if (!this.wallpaperMediaEl) {
+        this._restoreSavedWallpaperFromIDB();
+      } else if (this.wallpaperMediaEl.tagName === 'VIDEO' && this.state.media.enabled && !document.hidden) {
+        this.wallpaperMediaEl.play().catch(() => {});
+      }
+    } else if (this.wallpaperMediaEl && this.wallpaperMediaEl.tagName === 'VIDEO') {
+      this.wallpaperMediaEl.pause();
     }
+    try { window.__AG_ULTIMATE_TAG_DOM__?.(); } catch {}
+    try { window.__AG_ULTIMATE_USAGE_API__?.refresh(); } catch {}
   }
 
   setWallpaperVisible(visible) {
@@ -1653,9 +1816,18 @@ export class ThemeEngine {
 
     style.setProperty('--theme-media-blur', `${s.media.blurPx}px`);
     style.setProperty('--theme-media-brightness', String(s.media.brightness));
+    const needsBlur = Number(s.media.blurPx) > 0.1;
+    const needsBright = Math.abs(Number(s.media.brightness ?? 1) - 1) > 0.02 && s.media.type !== 'video';
+    style.setProperty(
+      '--theme-media-filter',
+      needsBlur || needsBright
+        ? `${needsBlur ? `blur(${s.media.blurPx}px) ` : ''}${needsBright ? `brightness(${s.media.brightness})` : ''}`.trim()
+        : 'none'
+    );
     style.setProperty('--theme-media-fit', s.media.fit);
     style.setProperty('--theme-sidebar-opacity', String(s.media.sidebarOpacity ?? 0.22));
     style.setProperty('--theme-sidebar-blur', `${s.media.sidebarBlur ?? 2}px`);
+    style.setProperty('--theme-panel-opacity', String(s.panelOpacity ?? 0.85));
     style.setProperty('--theme-fullwall-scrim', String(s.media.fullwallScrim ?? 0.08));
     style.setProperty('--theme-media-pos-x', `${s.media.focalX ?? 50}%`);
     style.setProperty('--theme-media-pos-y', `${s.media.focalY ?? 50}%`);
@@ -1715,7 +1887,12 @@ export class ThemeEngine {
 
     if (this.particles) {
       this.particles.setAccentColors(p.primaryAccent, p.secondaryAccent);
-      this.particles.updateConfig(s.enabled ? s.particles : { preset: 'off' });
+      const nextPCfg = s.enabled ? s.particles : { preset: 'off' };
+      const pSig = `${nextPCfg.preset}|${nextPCfg.count}|${nextPCfg.speed}|${nextPCfg.size}|${nextPCfg.autoTint}|${nextPCfg.customColor}`;
+      if (pSig !== this._lastParticleSig) {
+        this._lastParticleSig = pSig;
+        this.particles.updateConfig(nextPCfg);
+      }
     }
     this.sfx.updateConfig(s.audio);
     if (this.ambientAudio) {
@@ -1921,6 +2098,10 @@ export class ThemeEngine {
     if (builtIn) {
       this._pushUndo();
       this.state = deepMerge(this.state, { presetId: builtIn.id, ...builtIn.patch });
+      if (builtIn.bundledVideo) {
+        deleteMediaBlob('wallpaper');
+        this.loadBundledVideo(builtIn.bundledVideo);
+      }
       this._persistState();
       this.sfx.play('themeSwitch');
       this.scheduleRender();
@@ -1994,6 +2175,8 @@ export class ThemeEngine {
   destroy() {
     if (this.ambientSyncController) this.ambientSyncController.stop();
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    if (this._onWindowBlur) window.removeEventListener('blur', this._onWindowBlur);
+    if (this._onWindowFocus) window.removeEventListener('focus', this._onWindowFocus);
     for (const url of this.activeObjectUrls) URL.revokeObjectURL(url);
     this.activeObjectUrls.clear();
     window.removeEventListener('keydown', this._onGlobalKeyDown);

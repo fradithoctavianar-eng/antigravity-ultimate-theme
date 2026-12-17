@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <defs>
+    <linearGradient id="cfEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="50%" stop-color="#ff1e38"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <path d="M 3 28 L 3 9 Q 3 3 9 3 L 28 3" stroke="url(#cfEdge)" stroke-width="1.65" stroke-linecap="round" opacity="0.94"/>
+  <path d="M 7 19 L 7 11 Q 7 7 11 7 L 19 7" stroke="#fda4af" stroke-width="0.95" stroke-linecap="round" opacity="0.72"/>
+  <g transform="translate(12.5, 12.5) rotate(-32)" fill="#ff2a44">
+    <path d="M 0 -4.8 C 3.2 -1.8 4 1.8 0 4.8 C -4 1.8 -3.2 -1.8 0 -4.8 Z"/>
+    <circle cx="0" cy="0" r="1" fill="#fff1f2"/>
+  </g>
+  <circle cx="31" cy="3" r="1.45" fill="#fda4af" opacity="0.9"/>
+  <circle cx="3" cy="31" r="1.45" fill="#ff1e38" opacity="0.92"/>
+</svg>
