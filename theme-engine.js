@@ -2013,6 +2013,17 @@ export class ThemeEngine {
 
     if (persistToIDB) {
       saveMediaBlob('wallpaper', file);
+      const rawName = (file.name || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const label = rawName ? rawName.slice(0, 28) : (isVideo ? `Custom Live ${this.userPresets.length + 1}` : `Custom Photo ${this.userPresets.length + 1}`);
+      const saved = this.saveUserPreset(label, {
+        mediaKind: isVideo ? 'video' : 'image',
+        mediaFile: file
+      });
+      if (saved) {
+        this.state.presetId = saved.id;
+        this._persistState(true);
+        this._emit();
+      }
     }
 
     return extraction;
@@ -2113,7 +2124,19 @@ export class ThemeEngine {
     if (custom) {
       this._pushUndo();
       this.state = deepMerge(DEFAULT_THEME_CONFIG, { ...custom.config, presetId: custom.id });
-      this._persistState();
+      if (custom.mediaId) {
+        loadMediaBlob(custom.mediaId).then((blob) => {
+          if (blob && blob.size > 0) {
+            saveMediaBlob('wallpaper', blob);
+            this.loadWallpaperFile(blob, { persistToIDB: false, silent: true }).then(() => {
+              this.state.presetId = custom.id;
+              this._persistState(true);
+              this._emit();
+            }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
+      this._persistState(true);
       this.sfx.play('themeSwitch');
       this.scheduleRender();
       this._emit();
@@ -2122,9 +2145,13 @@ export class ThemeEngine {
     return false;
   }
 
-  saveUserPreset(name) {
+  saveUserPreset(name, { mediaKind = '', mediaFile = null } = {}) {
     const cleanName = (name || '').trim() || `Custom Theme ${this.userPresets.length + 1}`;
     const id = `user-${Date.now()}`;
+    const mediaId = mediaFile ? `user-media-${id}` : '';
+    if (mediaFile && mediaId) {
+      saveMediaBlob(mediaId, mediaFile);
+    }
     const snapshot = deepClone(this.state);
     if (snapshot.media.url.startsWith('blob:')) {
       snapshot.media.url = '';
@@ -2133,7 +2160,11 @@ export class ThemeEngine {
     const entry = {
       id,
       name: cleanName,
-      tag: 'Custom',
+      tag: mediaKind === 'video' ? 'Custom Live' : (mediaKind === 'image' ? 'Custom Photo' : 'Custom'),
+      category: 'custom',
+      isCustom: true,
+      mediaKind: mediaKind || '',
+      mediaId,
       swatches: [snapshot.palette.primaryAccent, snapshot.palette.secondaryAccent, snapshot.palette.surfaceBase],
       previewGradient: `linear-gradient(135deg, ${snapshot.palette.surfaceBase}, ${snapshot.palette.primaryAccent})`,
       config: snapshot
@@ -2145,6 +2176,10 @@ export class ThemeEngine {
   }
 
   deleteUserPreset(presetId) {
+    const victim = this.userPresets.find((p) => p.id === presetId);
+    if (victim?.mediaId) {
+      deleteMediaBlob(victim.mediaId);
+    }
     this.userPresets = this.userPresets.filter((p) => p.id !== presetId);
     this._persistUserPresets();
     this._emit();

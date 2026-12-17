@@ -522,8 +522,11 @@ export class ThemeStudio {
   }
 
   _renderThemesTab(s) {
+    const userList = Array.isArray(this.engine.userPresets) ? this.engine.userPresets : [];
+    const allList = [...userList, ...BUILT_IN_PRESETS];
     const cats = [
       ['all', 'All'],
+      ...(userList.length ? [['custom', `Custom (${userList.length})`]] : []),
       ['live', 'Live 4K'],
       ['fantasy', 'Fantasy'],
       ['cyber', 'Cyber'],
@@ -531,14 +534,16 @@ export class ThemeStudio {
       ['light', 'Light']
     ];
     const list = this.activeCategory === 'all'
-      ? BUILT_IN_PRESETS
+      ? allList
+      : this.activeCategory === 'custom'
+      ? userList
       : this.activeCategory === 'live'
-      ? BUILT_IN_PRESETS.filter((p) => Boolean(p.bundledVideo))
+      ? allList.filter((p) => Boolean(p.bundledVideo || p.mediaKind === 'video'))
       : BUILT_IN_PRESETS.filter((p) => p.category === this.activeCategory);
 
     setSafeHTML(this.paneEl, `
       <div class="tm-sec-head">
-        <h3>Main Themes (${list.length}/${BUILT_IN_PRESETS.length})</h3>
+        <h3>Main Themes (${list.length}/${allList.length})</h3>
         <div class="tm-pills">
           ${cats.map(([id, lbl]) => `<button type="button" class="tm-pill" data-cat="${id}" data-active="${this.activeCategory === id}">${lbl}</button>`).join('')}
         </div>
@@ -547,8 +552,11 @@ export class ThemeStudio {
         ${list.map((p) => `
           <button type="button" class="tm-theme-card" data-preset-id="${escapeHtml(p.id)}" data-selected="${s.presetId === p.id}">
             <div class="tm-theme-banner" style="background:${escapeHtml(p.previewGradient)};">
-              ${p.bundledVideo ? '<span class="tm-live-tag">LIVE 4K</span>' : '<span></span>'}
-              ${s.presetId === p.id ? '<span class="tm-check-dot">✓</span>' : ''}
+              ${p.isCustom ? `<span class="tm-live-tag">${p.mediaKind === 'video' ? 'CUSTOM LIVE' : 'CUSTOM'}</span>` : (p.bundledVideo ? '<span class="tm-live-tag">LIVE 4K</span>' : '<span></span>')}
+              <span style="display:flex;align-items:center;gap:4px;">
+                ${s.presetId === p.id ? '<span class="tm-check-dot">✓</span>' : ''}
+                ${p.isCustom ? `<span class="tm-del-preset" data-del-id="${escapeHtml(p.id)}" title="Delete custom theme" style="width:18px;height:18px;border-radius:999px;background:rgba(0,0,0,0.65);color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center;">✕</span>` : ''}
+              </span>
             </div>
             <div class="tm-theme-meta">
               <strong>${escapeHtml(p.name)}</strong>
@@ -562,6 +570,14 @@ export class ThemeStudio {
     this.paneEl.querySelectorAll('[data-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.activeCategory = btn.dataset.cat;
+        this._renderTab();
+      });
+    });
+    this.paneEl.querySelectorAll('[data-del-id]').forEach((delBtn) => {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.engine.deleteUserPreset(delBtn.dataset.delId);
+        this._setStatus('Custom theme deleted.');
         this._renderTab();
       });
     });
