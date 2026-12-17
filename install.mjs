@@ -15,7 +15,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import http from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readCdpPort } from './cdp-daemon.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,6 +48,7 @@ Usage:
 
 Options:
   --target <ide>   Target IDE: antigravity (default), cursor, vscode, windsurf, or all
+  --cdp            Use CDP daemon mode for Antigravity App 2.0 (no workbench.html patch)
   --path <dir>     Custom IDE installation directory or direct workbench.html path
   --dry-run        Preview detected workbench files and CSP adjustments without writing
   --status         Check installation and backup status
@@ -54,6 +58,7 @@ Options:
 Examples:
   node install.mjs --dry-run
   node install.mjs
+  node install.mjs --cdp
   node install.mjs --target cursor
   node install.mjs --path "C:\\Users\\YOU\\AppData\\Local\\Programs\\Antigravity"
   node install.mjs --uninstall
@@ -64,6 +69,7 @@ function parseArgs(argv = process.argv.slice(2)) {
   const opts = {
     customPath: null,
     target: 'antigravity',
+    cdp: false,
     uninstall: false,
     dryRun: false,
     status: false,
@@ -74,6 +80,8 @@ function parseArgs(argv = process.argv.slice(2)) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       opts.help = true;
+    } else if (arg === '--cdp') {
+      opts.cdp = true;
     } else if (arg === '--uninstall' || arg === '-u') {
       opts.uninstall = true;
     } else if (arg === '--dry-run' || arg === '-n') {
@@ -471,10 +479,142 @@ function uninstallMod(htmlPath, { dryRun = false } = {}) {
   }
 }
 
-function main() {
+const CDP_PID_FILE = path.join(__dirname, 'cdp-daemon.pid');
+const CDP_LOG_FILE = path.join(__dirname, 'cdp-daemon.log');
+const CDP_PORT = Number(process.env.AG_THEME_PORT || 47829);
+
+function isPidRunning(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readCdpDaemonPid() {
+  if (!fs.existsSync(CDP_PID_FILE)) return null;
+  const pid = Number(fs.readFileSync(CDP_PID_FILE, 'utf-8').trim());
+  return isPidRunning(pid) ? pid : null;
+}
+
+function checkCdpHealth() {
+  return new Promise((resolve) => {
+    const req = http.get(`http://127.0.0.1:${CDP_PORT}/health`, { timeout: 1200 }, (res) => {
+      res.resume();
+      resolve(res.statusCode === 200);
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+
+function patchWindowsShortcuts(enable = true, dryRun = false) {
+  if (process.platform !== 'win32') return [];
+  const home = os.homedir();
+  const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  const candidates = [
+    path.join(home, 'Desktop', 'Antigravity.lnk'),
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Antigravity', 'Antigravity.lnk'),
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Antigravity.lnk')
+  ].filter((p) => fs.existsSync(p));
+
+  if (candidates.length === 0) return [];
+  if (dryRun) {
+    return candidates.map((p) => ({ path: p, changed: true, dryRun: true }));
+  }
+
+  const psScript = [
+    '$sh = New-Object -ComObject WScript.Shell;',
+    ...(candidates.map((lnk) => {
+      const esc = lnk.replace(/'/g, "''");
+      return enable
+        ? `$s = $sh.CreateShortcut('${esc}'); if ($s.Arguments -notmatch '--remote-debugging-port=') { $s.Arguments = ($s.Arguments + ' --remote-debugging-port=0').Trim(); $s.Save(); Write-Output 'PATCHED:${esc}' } else { Write-Output 'OK:${esc}' };`
+        : `$s = $sh.CreateShortcut('${esc}'); $next = ($s.Arguments -replace '\\s*--remote-debugging-port=\\d+', '').Trim(); if ($next -ne $s.Arguments) { $s.Arguments = $next; $s.Save(); Write-Output 'CLEANED:${esc}' } else { Write-Output 'OK:${esc}' };`;
+    }))
+  ].join(' ');
+
+  const res = spawnSync('powershell.exe', ['-NoProfile', '-Command', psScript], { encoding: 'utf-8' });
+  return (res.stdout || '').split(/\r?\n/).filter(Boolean);
+}
+
+async function runCdpMode(opts) {
+  if (opts.status) {
+    const pid = readCdpDaemonPid();
+    const healthy = await checkCdpHealth();
+    const cdpPort = readCdpPort();
+    console.log('\n[CDP Mode Status]');
+    console.log(`  Daemon PID  : ${pid || 'Not running'}`);
+    console.log(`  Asset Server: ${healthy ? `http://127.0.0.1:${CDP_PORT} (OK)` : 'Offline'}`);
+    console.log(`  App CDP Port: ${cdpPort || 'Not detected (launch Antigravity with --remote-debugging-port=0)'}`);
+    return;
+  }
+
+  if (opts.uninstall) {
+    const pid = readCdpDaemonPid();
+    if (opts.dryRun) {
+      console.log(`\n[Dry Run] Would stop CDP daemon PID=${pid || 'none'} and remove --remote-debugging-port=0 from shortcuts.`);
+      return;
+    }
+    if (pid) {
+      try { process.kill(pid); } catch {}
+      console.log(`[CDP] Stopped daemon (PID ${pid})`);
+    }
+    if (fs.existsSync(CDP_PID_FILE)) fs.unlinkSync(CDP_PID_FILE);
+    const sc = patchWindowsShortcuts(false, false);
+    if (sc.length) console.log('[CDP] Shortcuts:', sc.join(', '));
+    console.log('\n[Done] CDP daemon stopped and shortcuts restored.');
+    return;
+  }
+
+  if (opts.dryRun) {
+    const sc = patchWindowsShortcuts(true, true);
+    console.log('\n[Dry Run] CDP Mode (Antigravity App 2.0):');
+    console.log(`  - Daemon script : ${path.join(__dirname, 'cdp-daemon.mjs')}`);
+    console.log(`  - Asset server  : http://127.0.0.1:${CDP_PORT}`);
+    console.log(`  - Shortcuts     : ${sc.length ? sc.map((s) => s.path).join(', ') : 'none found (launch with --remote-debugging-port=0)'}`);
+    return;
+  }
+
+  const sc = patchWindowsShortcuts(true, false);
+  if (sc.length) console.log('[CDP] Shortcuts:', sc.join(', '));
+  else if (process.platform !== 'win32') {
+    console.log('[CDP] Tip: Launch Antigravity with --remote-debugging-port=0 so DevToolsActivePort is created.');
+  }
+
+  const existingPid = readCdpDaemonPid();
+  if (existingPid && await checkCdpHealth()) {
+    console.log(`[CDP] Daemon already running (PID ${existingPid}) at http://127.0.0.1:${CDP_PORT}`);
+  } else {
+    const logFd = fs.openSync(CDP_LOG_FILE, 'a');
+    const child = spawn(process.execPath, [path.join(__dirname, 'cdp-daemon.mjs')], {
+      detached: true,
+      stdio: ['ignore', logFd, logFd],
+      windowsHide: true
+    });
+    child.unref();
+    fs.closeSync(logFd);
+    console.log(`[CDP] Started background daemon (PID ${child.pid}) at http://127.0.0.1:${CDP_PORT}`);
+  }
+
+  const cdpPort = readCdpPort();
+  if (cdpPort) {
+    console.log(`[CDP] Detected Antigravity DevToolsActivePort=${cdpPort} — theme will auto-inject within 2–3 seconds.`);
+  } else {
+    console.log('[CDP] Restart Antigravity from your shortcut so --remote-debugging-port=0 takes effect.');
+  }
+}
+
+async function main() {
   const opts = parseArgs();
   if (opts.help) {
     printHelp();
+    return;
+  }
+
+  if (opts.cdp) {
+    await runCdpMode(opts);
     return;
   }
 
@@ -496,6 +636,11 @@ function main() {
   }
 
   if (matchedHtmls.length === 0) {
+    if (opts.target === 'antigravity' && !opts.customPath) {
+      console.log('[Info] No workbench.html found (Antigravity App 2.0 detected). Switching to --cdp mode...');
+      await runCdpMode(opts);
+      return;
+    }
     console.error(`[Error] Could not auto-detect ${opts.target} installation directory.`);
     console.error('Re-run with --path pointing to your IDE installation folder or workbench.html, for example:');
     if (process.platform === 'win32') {

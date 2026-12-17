@@ -53,6 +53,21 @@ node install.mjs
 
 After installation completes, **restart Antigravity**. A **Theme Mod** button will appear at the bottom-left (or press **`Alt + T`**) to pick themes and upload wallpapers.
 
+### Antigravity App 2.0 (CDP Mode — No `workbench.html` Patch)
+
+If you use the newer **Antigravity App** (or want zero file patching / no corrupt-install banner), use `--cdp` mode (also used automatically if `workbench.html` is not found):
+
+```bash
+# Start zero-dependency local asset server & CDP injector (port 47829)
+node install.mjs --cdp
+
+# Check CDP daemon, asset server, and DevToolsActivePort status
+node install.mjs --cdp --status
+
+# Stop CDP daemon and clean shortcut flags
+node install.mjs --cdp --uninstall
+```
+
 ### Multi-IDE & Custom Path Options
 
 ```bash

@@ -36,8 +36,6 @@ const DRAWER_STYLES = `
   border: 1px solid var(--theme-border-strong, rgba(56, 189, 248, 0.42));
   border-radius: 18px;
   box-shadow: -16px 20px 60px rgba(0, 0, 0, 0.58);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -622,7 +620,7 @@ export class ThemeStudio {
               <input class="tm-range" type="range" id="tm-sidebar-op" min="0" max="0.85" step="0.02" value="${s.media.sidebarOpacity ?? 0.22}" />
             </label>
             <label class="tm-field">
-              <span>Sidebar Blur (${s.media.sidebarBlur ?? 2}px)</span>
+              <span>Sidebar Softness (${s.media.sidebarBlur ?? 2}px · Zero-Blur)</span>
               <input class="tm-range" type="range" id="tm-sidebar-blur" min="0" max="16" step="1" value="${s.media.sidebarBlur ?? 2}" />
             </label>
           </div>

@@ -13,6 +13,8 @@ const BRIDGE_CSS = `
 [data-theme-engine="active"] body,
 [data-theme-engine="active"] #root,
 [data-theme-engine="active"] #app,
+[data-theme-engine="active"] #react-app,
+[data-theme-engine="active"] .agy-shell,
 [data-theme-engine="active"] .monaco-workbench {
   background: transparent !important;
   background-color: transparent !important;
@@ -21,6 +23,8 @@ const BRIDGE_CSS = `
 /* Keep Antigravity UI above wallpaper (z-index 0), scrim (1), and particles (2) */
 [data-theme-engine="active"] #root,
 [data-theme-engine="active"] #app,
+[data-theme-engine="active"] #react-app,
+[data-theme-engine="active"] .agy-shell,
 [data-theme-engine="active"] .monaco-workbench {
   position: relative;
   z-index: 3;
@@ -41,11 +45,9 @@ const BRIDGE_CSS = `
   font-size: 12px;
   font-weight: 700;
   color: #f8fafc;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid var(--theme-border-strong, rgba(56, 189, 248, 0.55));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
 }
@@ -81,9 +83,9 @@ function injectBridgeStyles() {
  * apply automatically even across Antigravity UI updates.
  */
 function tagAntigravityDOM() {
-  // 1. Sidebar / Left Navigation
+  // 1. Sidebar / Left Navigation (Antigravity 2.0 + Monaco IDEs)
   const sidebarCandidates = document.querySelectorAll(
-    'aside, nav[aria-label], [class*="sidebar" i], [class*="Sidebar"], [data-testid*="sidebar" i], .part.sidebar'
+    '[data-testid="sidebar-split"] > :first-child, aside, nav[aria-label], [class*="sidebar" i], [class*="Sidebar"], [data-testid*="sidebar" i], .part.sidebar'
   );
   sidebarCandidates.forEach((el) => {
     if (el.closest('.tm-drawer-overlay')) return;
@@ -93,28 +95,31 @@ function tagAntigravityDOM() {
     }
   });
 
-  // 2. Composer / Prompt Input Box
+  // 2. Composer / Prompt Input Box (Antigravity 2.0 .surface-composer + generic)
   const inputCandidates = document.querySelectorAll(
-    'textarea, [contenteditable="true"][role="textbox"], [data-testid*="composer" i], [class*="composer" i]'
+    '.surface-composer, .surface-composer-card, textarea, [contenteditable="true"][role="textbox"], [data-testid*="composer" i], [class*="composer" i]'
   );
   inputCandidates.forEach((el) => {
     if (el.closest('.tm-drawer-overlay')) return;
-    const box = el.closest('form, [class*="composer" i], [class*="input" i], [class*="prompt" i]') || el.parentElement;
+    const box = el.matches('.surface-composer, .surface-composer-card')
+      ? el
+      : (el.closest('.surface-composer, form, [class*="composer" i], [class*="input" i], [class*="prompt" i]') || el.parentElement);
     if (box && !box.closest('.tm-drawer-overlay') && box.getBoundingClientRect().width > 240) {
       box.classList.add('theme-composer-box');
     }
   });
 
-  // 3. Chat Message Bubbles (User & AI)
+  // 3. Chat Message Bubbles (Antigravity 2.0 [data-testid="agent-response"] + generic)
   const msgCandidates = document.querySelectorAll(
-    '[data-message-author-role], [data-role="user"], [data-role="assistant"], [class*="message-bubble" i], [class*="chat-message" i]'
+    '[data-testid="agent-response"], [data-testid="user-message"], [data-message-author-role], [data-role="user"], [data-role="assistant"], [class*="message-bubble" i], [class*="chat-message" i]'
   );
   msgCandidates.forEach((el) => {
     if (el.closest('.tm-drawer-overlay')) return;
     el.classList.add('theme-bubble');
+    const testId = (el.getAttribute('data-testid') || '').toLowerCase();
     const roleAttr = (el.getAttribute('data-message-author-role') || el.getAttribute('data-role') || '').toLowerCase();
-    if (roleAttr === 'user') el.setAttribute('data-role', 'user');
-    else if (roleAttr === 'assistant' || roleAttr === 'model' || roleAttr === 'ai') el.setAttribute('data-role', 'ai');
+    if (testId === 'user-message' || roleAttr === 'user') el.setAttribute('data-role', 'user');
+    else if (testId === 'agent-response' || roleAttr === 'assistant' || roleAttr === 'model' || roleAttr === 'ai') el.setAttribute('data-role', 'ai');
   });
 }
 
