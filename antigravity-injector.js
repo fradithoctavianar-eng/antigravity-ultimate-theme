@@ -72,6 +72,16 @@ const BRIDGE_CSS = `
 [data-theme-engine="active"] .surface-composer.theme-composer-box {
   background: color-mix(in srgb, var(--theme-composer-bg, rgba(12, 13, 18, 0.84)) calc(var(--theme-panel-opacity, 0.85) * 100%), transparent) !important;
 }
+[data-theme-engine="active"] .ag-theme-no-fade {
+  background: transparent !important;
+  background-image: none !important;
+}
+[data-theme-engine="active"] [data-testid="agent-response"] pre,
+[data-theme-engine="active"] [data-testid="agent-response"] pre > div,
+[data-theme-engine="active"] [data-testid="agent-response"] [class*="code-block" i] {
+  background: color-mix(in srgb, var(--theme-code-block-bg, rgba(8, 9, 13, 0.92)) calc(var(--theme-panel-opacity, 0.85) * 100%), transparent) !important;
+  background-color: color-mix(in srgb, var(--theme-code-block-bg, rgba(8, 9, 13, 0.92)) calc(var(--theme-panel-opacity, 0.85) * 100%), transparent) !important;
+}
 [data-theme-engine="active"] .theme-sidebar {
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--theme-primary-accent, #ef3340) 32%, transparent) !important;
 }
@@ -192,6 +202,17 @@ function tagAntigravityDOM() {
         if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
           el.classList.add('ag-theme-transparent-pane');
         }
+      }
+    }
+
+    // Clear Antigravity's dark scroll-fade strips (e.g. linear-gradient(to top, rgb(7,7,8), transparent))
+    const fadeNodes = insetShell.querySelectorAll('.pointer-events-none');
+    for (let i = 0; i < fadeNodes.length; i++) {
+      const el = fadeNodes[i];
+      if (el.classList.contains('ag-theme-no-fade') || el.closest('.tm-drawer-overlay')) continue;
+      const bgImg = getComputedStyle(el).backgroundImage;
+      if (bgImg && bgImg.includes('gradient') && /rgb\(\s*(?:7,\s*7,\s*8|17,\s*17,\s*20|0,\s*0,\s*0)\s*\)/.test(bgImg)) {
+        el.classList.add('ag-theme-no-fade');
       }
     }
   }
