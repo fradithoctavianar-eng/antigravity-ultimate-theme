@@ -24,9 +24,21 @@ A zero-dependency, 100% offline visual theme engine for the **Antigravity** desk
 
 ---
 
-## Quick Install (Recommended: Terminal)
+## Quick Install via Antigravity Chat (1 Prompt)
 
-Running directly in your terminal is the fastest and most reliable method (avoids AI agent terminal sandbox restrictions on system app folders):
+Copy and paste this prompt directly into **Antigravity**:
+
+> Clone `https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme`, read `README.md` and `SKILL.md`, and run `node install.mjs` to patch and install this custom theme directly into the Antigravity desktop app (do not open a localhost browser preview). If Antigravity is installed in a custom directory, locate it and pass `--path "<DETECTED_PATH>"`, then verify with `node install.mjs --status` and tell me when to restart Antigravity.
+
+Once complete, **restart Antigravity**. A **Theme Mod** button will appear at the bottom-left (or press **`Alt + T`**) to pick themes and upload wallpapers.
+
+*(No Rust/Cargo or build tools required — only Node.js 18+.)*
+
+---
+
+## Manual Install (Terminal / CMD)
+
+Prefer running it yourself (or if your agent's terminal sandbox restricts writing to system app folders):
 
 ```bash
 git clone https://github.com/fradithoctavianar-eng/antigravity-ultimate-theme.git
@@ -87,6 +99,12 @@ All shortcuts are chosen to avoid conflicting with built-in IDE shortcuts (`Ctrl
 ---
 
 ## Uninstall
+
+**Via Antigravity Chat (1 Prompt):**
+
+> Read `SKILL.md` in `antigravity-ultimate-theme`, run `node install.mjs --uninstall` to restore Antigravity's original files from backup, verify with `node install.mjs --status`, and tell me when to restart Antigravity.
+
+**Via Terminal:**
 
 Restore the original IDE files from the automatic `.ag-theme-bak` backup and remove all mod assets:
 
