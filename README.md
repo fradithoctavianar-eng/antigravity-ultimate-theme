@@ -2,15 +2,12 @@
 
 A zero-dependency, 100% offline visual theme engine for the **Antigravity** desktop app — with optional support for **Cursor**, **VS Code**, and **Windsurf**.
 
-<!-- TODO: Replace with 1–2 screenshots or a short GIF showing your favorite themes & ornamental bubbles before publishing -->
-<!-- ![Antigravity Ultimate Theme Mod Preview](./docs/preview.png) -->
-
 ## Features
 
 - **20 Built-In Main Themes** across Fantasy, Cyber, Dark, and Light categories
 - **20 Ornamental Chat Bubble Themes** with 4-corner inline SVG ornaments & optional Composer sync
 - **Persistent Photo & Video Wallpapers** stored locally in IndexedDB with **OKLCH Auto-Palette Extraction**, Focal Point X/Y, Zoom, and Mouse Parallax
-- **Transparent Glass Sidebar** with real-time opacity & blur controls
+- **Transparent Glass Sidebar** with real-time opacity & zero-blur frosted glass controls
 - **60fps Canvas 2D Particles** (Starlight, Sakura Petals, Fireflies, Matrix Sparks, Gentle Snow) with battery-saver pause when hidden
 - **Procedural Web Audio SFX & Ambient Soundscapes** (Gentle Rain, Night Wind, Lo-Fi Warm Hum) — no external audio files needed
 - **Trusted Types & CSP Safe** — built for modern Electron / VS Code workbenches

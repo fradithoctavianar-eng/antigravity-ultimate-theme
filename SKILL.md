@@ -16,7 +16,7 @@ description: >-
 This skill helps users install, verify, or cleanly uninstall the **Antigravity Ultimate Custom Theme Mod** on Electron / VS Code-based AI IDEs (**Antigravity**, **Cursor**, **VS Code**, and **Windsurf**).
 
 - **100% local & offline**: Zero external network calls, zero third-party npm dependencies (Node.js 18+ stdlib only).
-- **Reversible by default**: Always creates a `.ag-theme-bak` backup of the original `workbench.html` before modifying anything.
+- **Two installation modes**: Patches `workbench.html` (with automatic `.ag-theme-bak` backup) for classic Electron IDEs, or runs a zero-patch **CDP Daemon** (`--cdp`, auto-enabled when no `workbench.html` is found) for **Antigravity App 2.0**.
 
 ## Important Rules for AI Agents
 
@@ -34,9 +34,13 @@ This skill helps users install, verify, or cleanly uninstall the **Antigravity U
    ```
    *(If invoked from an Agensi.io skill folder where the script is under `scripts/`, run `node scripts/install.mjs --dry-run`.)*
 3. **Install into the target IDE**:
-   - Antigravity (default):
+   - Antigravity (default — auto-switches to `--cdp` if `workbench.html` is absent):
      ```bash
      node install.mjs
+     ```
+   - Antigravity App 2.0 explicitly (CDP daemon mode, no `workbench.html` patch):
+     ```bash
+     node install.mjs --cdp
      ```
    - Other supported IDEs (`cursor`, `vscode`, `windsurf`, or `all`):
      ```bash
@@ -53,6 +57,8 @@ This skill helps users install, verify, or cleanly uninstall the **Antigravity U
 4. **Verify installation**:
    ```bash
    node install.mjs --status
+   # Or for CDP mode:
+   node install.mjs --cdp --status
    ```
 5. **Instruct the user to restart the IDE**. After restarting:
    - Click the **Theme Mod** pill at the bottom-left or press **`Alt + T`** to open the Theme Mod drawer.
@@ -60,9 +66,11 @@ This skill helps users install, verify, or cleanly uninstall the **Antigravity U
 
 ## Uninstallation Workflow
 
-1. Run the uninstaller (pass `--target` or `--path` if used during install):
+1. Run the uninstaller (pass `--cdp`, `--target`, or `--path` if used during install):
    ```bash
    node install.mjs --uninstall
+   # Or for CDP mode:
+   node install.mjs --cdp --uninstall
    ```
 2. Verify removal with `node install.mjs --status` (should report `NOT INSTALLED`).
 3. Instruct the user to **restart the IDE** to return to the default appearance.

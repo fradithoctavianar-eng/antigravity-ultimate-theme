@@ -28,13 +28,19 @@ Run from the plugin root directory (two levels up from this `SKILL.md`):
   ```bash
   node install.mjs
   ```
+- **Install on Antigravity App 2.0 via CDP daemon (no `workbench.html` patch):**
+  ```bash
+  node install.mjs --cdp
+  ```
 - **Check installation status:**
   ```bash
   node install.mjs --status
+  # Or for CDP mode: node install.mjs --cdp --status
   ```
 - **Uninstall & restore original backup:**
   ```bash
   node install.mjs --uninstall
+  # Or for CDP mode: node install.mjs --cdp --uninstall
   ```
 
 After installing or uninstalling, remind the user to **restart the IDE**. Once active, press **`Alt + T`** (or click **Theme Mod** at the bottom-left) to open the customization drawer.
